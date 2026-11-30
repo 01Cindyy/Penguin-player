@@ -5,15 +5,14 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use mp_core::app_info::DISCORD_APPLICATION_ID;
-use mp_core::{AppPaths, PlayerCommand, PluginPermissions, Track};
-use mp_plugins::{
-    HostConfig, HostEvent, LyricsSearch, OwnLyrics, PluginHost, PluginInfo, Services,
-};
+use mp_core::{AppPaths, LyricsSearch, OwnLyrics, PlayerCommand, PluginPermissions, Track};
+use mp_online::HttpClient;
+use mp_plugins::{HostConfig, HostEvent, PluginHost, PluginInfo, Services};
 use serde_json::Value;
 
 use crate::context::AppContext;
@@ -32,6 +31,8 @@ mod imp {
     pub struct PluginService {
         pub(super) plugins_dir: OnceCell<PathBuf>,
         pub(super) data_dir: OnceCell<PathBuf>,
+        /// How plugins' web requests go out.
+        pub(super) http: OnceCell<Arc<dyn HttpClient>>,
         pub(super) host: RefCell<Option<PluginHost>>,
         /// What plugins ask of the app. Kept here too so `shutdown` can apply what the
         /// `shutdown` handlers ask after the main loop has stopped.
@@ -67,7 +68,8 @@ glib::wrapper! {
 }
 
 impl PluginService {
-    pub fn new(paths: &AppPaths) -> Self {
+    /// Plugins' web requests go through `http`.
+    pub fn new(paths: &AppPaths, http: Arc<dyn HttpClient>) -> Self {
         let service: Self = glib::Object::new();
         let imp = service.imp();
         imp.plugins_dir
@@ -76,6 +78,9 @@ impl PluginService {
         imp.data_dir
             .set(paths.plugin_data_dir())
             .expect("a new service has no folders yet");
+        if imp.http.set(http).is_err() {
+            unreachable!("a new service has no web client yet");
+        }
         service
     }
 
@@ -92,7 +97,9 @@ impl PluginService {
                 enabled: settings.enabled_plugins.clone(),
                 permissions: settings.plugin_permissions.clone().into_iter().collect(),
                 settings: settings.plugin_settings.clone().into_iter().collect(),
-                services: Services::online(DISCORD_APPLICATION_ID),
+                services: Services {
+                    http: imp.http.get().expect("set when created").clone(),
+                },
             }
         };
         let (host, events) = PluginHost::start(config);

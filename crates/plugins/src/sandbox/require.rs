@@ -11,15 +11,14 @@ use mp_core::files::read_limited;
 
 use super::MAX_SCRIPT_BYTES;
 use super::protected;
-use crate::bundled::BundledPlugin;
 use crate::errors::error_at_caller;
 
 const MAX_MODULE_NAME_LEN: usize = 200;
 
-/// Where a plugin's modules are.
-pub(crate) enum Modules {
-    Folder(PathBuf),
-    Bundled(&'static BundledPlugin),
+/// A plugin's modules: the Lua files in its folder.
+struct Modules {
+    /// The plugin folder, canonical.
+    root: PathBuf,
 }
 
 impl Modules {
@@ -37,26 +36,17 @@ impl Modules {
             ));
         }
         let relative = format!("{}.lua", name.replace('.', "/"));
-        let source = match self {
-            Modules::Folder(root) => {
-                let path = module_path(root, name, &relative)?;
-                read_limited(&path, MAX_SCRIPT_BYTES)
-                    .map_err(|err| format!("could not read module '{name}': {err}"))?
-            }
-            Modules::Bundled(plugin) => plugin
-                .file(&relative)
-                .ok_or_else(|| format!("module '{name}' not found (looked for {relative})"))?
-                .as_bytes()
-                .to_vec(),
-        };
+        let path = module_path(&self.root, name, &relative)?;
+        let source = read_limited(&path, MAX_SCRIPT_BYTES)
+            .map_err(|err| format!("could not read module '{name}': {err}"))?;
         Ok((source, relative))
     }
 }
 
-pub(crate) fn install(lua: &Lua, globals: &Table, modules: Modules) -> mlua::Result<()> {
-    let modules = match modules {
-        Modules::Folder(dir) => Modules::Folder(dir.canonicalize().map_err(Error::external)?),
-        bundled => bundled,
+/// Installs `require` for a plugin whose folder is `dir`.
+pub(crate) fn install(lua: &Lua, globals: &Table, dir: &Path) -> mlua::Result<()> {
+    let modules = Modules {
+        root: dir.canonicalize().map_err(Error::external)?,
     };
     let cache = lua.create_table()?;
     let loading = RefCell::new(HashSet::new());

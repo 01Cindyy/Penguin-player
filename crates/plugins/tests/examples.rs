@@ -15,10 +15,7 @@ fn examples_dir() -> PathBuf {
 
 #[test]
 fn examples_are_valid_plugins() {
-    let plugins: Vec<_> = discover(&examples_dir())
-        .into_iter()
-        .filter(|plugin| !plugin.is_bundled())
-        .collect();
+    let plugins = discover(&examples_dir());
     let ids: Vec<&str> = plugins.iter().map(|plugin| plugin.id.as_str()).collect();
     assert_eq!(ids, ["now-playing-toast", "sleep-timer"]);
     for plugin in &plugins {

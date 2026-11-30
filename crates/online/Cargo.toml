@@ -1,0 +1,20 @@
+[package]
+name = "mp-online"
+description = "Online Lyrics and Discord Status, and web requests for them and for plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mp-core.workspace = true
+log.workspace = true
+serde_json.workspace = true
+ureq = "3"
+
+[dev-dependencies]
+tempfile.workspace = true

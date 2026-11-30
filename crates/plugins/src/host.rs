@@ -15,8 +15,7 @@ use std::time::{Duration, Instant};
 use mp_core::{PlayerCommand, PlayerEvent, PluginPermissions, Track};
 use serde_json::{Map, Value};
 
-use crate::discord::{DiscordConfig, DiscordPresence, NoPresence, Presence, SharedPresence};
-use crate::http::{HttpClient, HttpResponse, Offline, WebClient};
+use crate::http::{HttpClient, HttpResponse};
 use crate::lyrics::{LyricsRequests, LyricsSearch, OwnLyrics};
 use crate::manifest;
 use crate::plugin::{MAX_CONSECUTIVE_ERRORS, Plugin, PluginEnv};
@@ -51,27 +50,15 @@ pub struct HostConfig {
 /// What plugins reach outside the app, when the user allows them to.
 #[derive(Clone)]
 pub struct Services {
+    /// The internet, such as `mp_online::WebClient`.
     pub http: Arc<dyn HttpClient>,
-    pub presence: Arc<dyn Presence>,
 }
 
 impl Services {
-    /// The internet, and the Discord app on this computer through the Discord
-    /// application with `discord_application_id`.
-    pub fn online(discord_application_id: &str) -> Self {
-        Self {
-            http: Arc::new(WebClient::default()),
-            presence: Arc::new(DiscordPresence::new(DiscordConfig::new(
-                discord_application_id,
-            ))),
-        }
-    }
-
-    /// Nothing outside: web requests fail and Discord shows nothing.
+    /// Nothing outside: web requests fail.
     pub fn offline() -> Self {
         Self {
-            http: Arc::new(Offline),
-            presence: Arc::new(NoPresence),
+            http: Arc::new(mp_online::Offline),
         }
     }
 }
@@ -334,7 +321,6 @@ impl Host {
                 http: config.services.http,
                 inbox,
                 request_ids: Rc::new(Cell::new(0)),
-                presence: Rc::new(SharedPresence::new(config.services.presence)),
             },
             plugins: Vec::new(),
             lyrics_search: LyricsSearch::Off,
@@ -613,7 +599,6 @@ mod tests {
             http: services.http,
             inbox: mpsc::channel().0,
             request_ids: Rc::default(),
-            presence: Rc::new(SharedPresence::new(services.presence)),
             lyrics: Rc::new(RefCell::new(LyricsRequests::new(events.clone()))),
         };
         let info = manifest::inspect(&dir).unwrap();

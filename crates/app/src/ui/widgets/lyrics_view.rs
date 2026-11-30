@@ -32,7 +32,7 @@ const PAUSE_TEXT: &str = "♪";
 const NO_LYRICS: &str = "Lyrics show here when the song has them in its tags, or in an \
                          .lrc file of the same name beside it.";
 const NONE_FOUND_ONLINE: &str = "The song has none in its tags or in an .lrc file beside \
-                                 it, and plugins found none online.";
+                                 it, and none were found online.";
 
 struct Parts {
     stack: gtk::Stack,
@@ -198,7 +198,7 @@ impl LyricsView {
         view
     }
 
-    /// Shows `lyrics`, or a note that the song has none, saying whether plugins
+    /// Shows `lyrics`, or a note that the song has none, saying whether they were
     /// `searched_online` too.
     pub fn set_lyrics(&self, lyrics: Option<Rc<Lyrics>>, searched_online: bool) {
         let parts = self.parts();
@@ -232,7 +232,7 @@ impl LyricsView {
         self.show_only("blank");
     }
 
-    /// Shows that plugins are looking for the lyrics online.
+    /// Shows that the lyrics are being looked for online.
     pub fn show_searching(&self) {
         self.show_only("searching");
     }

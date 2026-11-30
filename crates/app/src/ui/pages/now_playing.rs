@@ -15,8 +15,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use mp_core::{Lyrics, Track};
-use mp_plugins::{LyricsSearch, OwnLyrics};
+use mp_core::{Lyrics, LyricsSearch, OwnLyrics, Track};
 
 use crate::context::AppContext;
 use crate::display::DisplayOptions;
@@ -46,10 +45,10 @@ const NO_ROOM_FOR_LYRICS: &str = "Make the window wider to show lyrics";
 const BUTTON_NAMES_MIN_WIDTH: f64 = 440.0;
 /// The narrowest that row gets, with only the buttons' icons.
 const BUTTONS_MIN_WIDTH: i32 = 240;
-/// Plugins search for a song's lyrics once it has played this long, so skipping
+/// A song's lyrics are searched for online once it has played this long, so skipping
 /// through songs doesn't search for each.
 const SEARCH_AFTER: Duration = Duration::from_secs(1);
-/// Longest wait for plugins to find lyrics.
+/// Longest wait for lyrics to be found online.
 const SEARCH_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub fn build(ctx: &Rc<AppContext>) -> adw::NavigationPage {
@@ -94,7 +93,7 @@ struct NowPlayingPage {
     lyrics_load: Cell<u64>,
     /// What lyrics the song has of its own, once read.
     own_lyrics: Cell<Option<OwnLyrics>>,
-    /// The songs plugins find lyrics for, as last seen.
+    /// The songs whose lyrics are looked up online, as last seen.
     lyrics_search: Cell<LyricsSearch>,
 }
 
@@ -176,7 +175,7 @@ impl NowPlayingPage {
             lyrics_for: RefCell::default(),
             lyrics_load: Cell::new(0),
             own_lyrics: Cell::new(None),
-            lyrics_search: Cell::new(ctx.plugins.lyrics_search()),
+            lyrics_search: Cell::new(ctx.lyrics.search()),
         }
     }
 
@@ -376,12 +375,12 @@ impl NowPlayingPage {
             disconnect_on_destroy(root, &self.ctx.display, handler);
         }
         self.update_visualizer();
-        // Plugins switched on or off, or set differently, may start or stop looking up
-        // the song's lyrics.
+        // Online Lyrics or plugins switched on or off, or set differently, may start or
+        // stop looking up the song's lyrics.
         let page = Rc::downgrade(self);
-        let handler = self.ctx.plugins.connect_changed(move |plugins| {
+        let handler = self.ctx.lyrics.connect_changed(move |lyrics| {
             if let Some(page) = page.upgrade() {
-                let search = plugins.lyrics_search();
+                let search = lyrics.search();
                 let before = page.lyrics_search.replace(search);
                 if page
                     .own_lyrics
@@ -392,7 +391,7 @@ impl NowPlayingPage {
                 }
             }
         });
-        disconnect_on_destroy(root, &self.ctx.plugins, handler);
+        disconnect_on_destroy(root, &self.ctx.lyrics, handler);
     }
 
     /// A click handler that opens `route` for the playing track.
@@ -506,9 +505,9 @@ impl NowPlayingPage {
         }
     }
 
-    /// Shows `track`'s own lyrics, or those plugins found before if they may replace
-    /// them. If plugins look up songs with lyrics like its own, and found none before,
-    /// asks them, and shows and keeps what they find.
+    /// Shows `track`'s own lyrics, or those found online before if they may replace
+    /// them. If songs with lyrics like its own are looked up online, and none were found
+    /// before, looks again, and shows and keeps what's found.
     fn load_lyrics(self: &Rc<Self>, track: Option<Track>) {
         let load = self.lyrics_load.get() + 1;
         self.lyrics_load.set(load);
@@ -533,7 +532,7 @@ impl NowPlayingPage {
             };
             let kind = OwnLyrics::of(own.as_ref());
             this.own_lyrics.set(Some(kind));
-            let looked_up = this.ctx.plugins.lyrics_search().covers(kind);
+            let looked_up = this.ctx.lyrics.search().covers(kind);
             let found = found.filter(|found| own.is_none() || (looked_up && kind.yield_to(found)));
             if found.is_some() || !looked_up {
                 this.show_lyrics(found.or(own), false);
@@ -553,11 +552,10 @@ impl NowPlayingPage {
                 return;
             }
             let song = track.path.clone();
-            let text =
-                glib::future_with_timeout(SEARCH_TIMEOUT, ctx.plugins.find_lyrics(track, kind))
-                    .await
-                    .ok()
-                    .flatten();
+            let text = glib::future_with_timeout(SEARCH_TIMEOUT, ctx.lyrics.find(track, kind))
+                .await
+                .ok()
+                .flatten();
             let found = text
                 .as_deref()
                 .and_then(Lyrics::parse)

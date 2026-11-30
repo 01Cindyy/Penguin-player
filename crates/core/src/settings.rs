@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::files::write_atomically;
+use crate::lyrics_search::LyricsSearch;
 use crate::queue::RepeatMode;
 
 pub const DEFAULT_THEME_ID: &str = "penguin";
@@ -113,22 +114,19 @@ impl Default for WindowState {
 pub struct PluginPermissions {
     /// Websites (host names, such as `lrclib.net`) it may fetch from over HTTPS.
     pub network: Vec<String>,
-    /// It may show what is playing on the user's Discord profile.
-    pub discord: bool,
 }
 
 impl PluginPermissions {
     pub fn is_empty(&self) -> bool {
-        self.network.is_empty() && !self.discord
+        self.network.is_empty()
     }
 
     /// Whether these permissions include everything in `other`.
     pub fn covers(&self, other: &Self) -> bool {
-        (self.discord || !other.discord)
-            && other
-                .network
-                .iter()
-                .all(|host| self.network.iter().any(|allowed| allowed == host))
+        other
+            .network
+            .iter()
+            .all(|host| self.network.iter().any(|allowed| allowed == host))
     }
 
     /// What both allow.
@@ -140,10 +138,105 @@ impl PluginPermissions {
                 .filter(|host| other.network.contains(host))
                 .cloned()
                 .collect(),
-            discord: self.discord && other.discord,
         }
     }
 }
+
+/// Online Lyrics: lyrics from LRCLIB for songs that have none of their own, or better
+/// ones if the user prefers, when Now Playing shows them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OnlineLyricsSettings {
+    pub enabled: bool,
+    pub prefer: PreferOnlineLyrics,
+    /// Show lyrics without timing when LRCLIB has no timed ones.
+    pub plain: bool,
+}
+
+impl Default for OnlineLyricsSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            prefer: PreferOnlineLyrics::Never,
+            plain: true,
+        }
+    }
+}
+
+impl OnlineLyricsSettings {
+    /// The songs Online Lyrics looks up.
+    pub fn search(&self) -> LyricsSearch {
+        if !self.enabled {
+            return LyricsSearch::Off;
+        }
+        match self.prefer {
+            PreferOnlineLyrics::Never => LyricsSearch::Missing,
+            PreferOnlineLyrics::Untimed => LyricsSearch::Untimed,
+            PreferOnlineLyrics::Always => LyricsSearch::All,
+        }
+    }
+}
+
+/// Which of songs' own lyrics those found online replace. Timed lyrics always win over
+/// untimed ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PreferOnlineLyrics {
+    /// None: only songs without lyrics get them.
+    #[default]
+    Never,
+    /// Untimed lyrics.
+    Untimed,
+    /// All, where LRCLIB has lyrics.
+    Always,
+}
+
+/// Discord Status: the playing song on the user's Discord profile, with the details
+/// they choose.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DiscordStatusSettings {
+    pub enabled: bool,
+    pub title: bool,
+    pub artist: bool,
+    /// Shown when pointing at the picture.
+    pub album: bool,
+    /// How far into the song it is.
+    pub progress: bool,
+    /// Keep showing a song while it's paused.
+    pub paused: bool,
+    pub status: DiscordStatusText,
+}
+
+impl Default for DiscordStatusSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            title: true,
+            artist: true,
+            album: true,
+            progress: true,
+            paused: false,
+            status: DiscordStatusText::Name,
+        }
+    }
+}
+
+/// What member lists show after "Listening to".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DiscordStatusText {
+    /// The app's name.
+    #[default]
+    Name,
+    Artist,
+    Title,
+}
+
+/// Up to 1.3, Online Lyrics and Discord Status were plugins included with the app, by
+/// these ids.
+const ONLINE_LYRICS_PLUGIN: &str = "online-lyrics";
+const DISCORD_STATUS_PLUGIN: &str = "discord-status";
 
 /// User preferences, stored as `settings.json` in the config directory.
 ///
@@ -185,8 +278,10 @@ pub struct Settings {
     /// The user's choices in each plugin's settings, by plugin id and setting key.
     /// Settings left at their defaults are missing.
     pub plugin_settings: BTreeMap<String, serde_json::Map<String, serde_json::Value>>,
-    /// Save lyrics that plugins find as `.lrc` files beside the songs, rather than only
-    /// in the cache.
+    pub online_lyrics: OnlineLyricsSettings,
+    pub discord_status: DiscordStatusSettings,
+    /// Save lyrics found online as `.lrc` files beside the songs, rather than only in
+    /// the cache.
     pub save_found_lyrics: bool,
     /// Draw with the processor rather than the graphics card, which takes much less
     /// memory. Read when the app starts.
@@ -215,6 +310,8 @@ impl Default for Settings {
             enabled_plugins: Vec::new(),
             plugin_permissions: BTreeMap::new(),
             plugin_settings: BTreeMap::new(),
+            online_lyrics: OnlineLyricsSettings::default(),
+            discord_status: DiscordStatusSettings::default(),
             save_found_lyrics: false,
             low_memory: false,
             window: WindowState::default(),
@@ -237,6 +334,7 @@ impl Settings {
         match serde_json::from_str::<Settings>(&text) {
             Ok(mut settings) => {
                 settings.carry_over_volume(&text);
+                settings.carry_over_included_plugins(&text);
                 settings.sanitized()
             }
             Err(err) => {
@@ -274,6 +372,54 @@ impl Settings {
         {
             self.volume = gain.cbrt();
         }
+    }
+
+    /// Settings from 1.3 or earlier, where Online Lyrics and Discord Status were plugins,
+    /// keep them on or off and set as they were. Their ids are then free for the user's
+    /// own plugins, so nothing of the old plugins is kept under them.
+    fn carry_over_included_plugins(&mut self, text: &str) {
+        #[derive(Deserialize)]
+        struct Stored {
+            online_lyrics: Option<serde::de::IgnoredAny>,
+            discord_status: Option<serde::de::IgnoredAny>,
+        }
+        let Ok(stored) = serde_json::from_str::<Stored>(text) else {
+            return;
+        };
+        if stored.online_lyrics.is_none() {
+            self.online_lyrics = self.take_plugin(ONLINE_LYRICS_PLUGIN, |enabled, settings| {
+                OnlineLyricsSettings {
+                    enabled,
+                    ..settings.unwrap_or_default()
+                }
+            });
+        }
+        if stored.discord_status.is_none() {
+            self.discord_status = self.take_plugin(DISCORD_STATUS_PLUGIN, |enabled, settings| {
+                DiscordStatusSettings {
+                    enabled,
+                    ..settings.unwrap_or_default()
+                }
+            });
+        }
+    }
+
+    /// Removes plugin `id` and makes its replacement from whether it was switched on and
+    /// its settings, which the replacement reads by the same names (`None` if they
+    /// don't fit it).
+    fn take_plugin<T: serde::de::DeserializeOwned>(
+        &mut self,
+        id: &str,
+        replacement: impl FnOnce(bool, Option<T>) -> T,
+    ) -> T {
+        let enabled = self.enabled_plugins.iter().any(|enabled| enabled == id);
+        self.enabled_plugins.retain(|enabled| enabled != id);
+        self.plugin_permissions.remove(id);
+        let settings = self.plugin_settings.remove(id).unwrap_or_default();
+        replacement(
+            enabled,
+            serde_json::from_value(serde_json::Value::Object(settings)).ok(),
+        )
     }
 
     fn sanitized(mut self) -> Self {
@@ -363,6 +509,8 @@ mod tests {
         );
         assert!(!settings.defined_edges && !settings.quality_details);
         assert!(!settings.low_memory);
+        assert!(!settings.online_lyrics.enabled && !settings.discord_status.enabled);
+        assert!(settings.online_lyrics.plain && settings.discord_status.title);
         assert_eq!(settings.theme, DEFAULT_THEME_ID);
         assert_eq!(
             settings.window.now_playing_sidebar,
@@ -393,21 +541,102 @@ mod tests {
 
     #[test]
     fn plugin_permissions_cover_and_intersect() {
-        let permissions = |hosts: &[&str], discord| PluginPermissions {
+        let permissions = |hosts: &[&str]| PluginPermissions {
             network: hosts.iter().map(|host| host.to_string()).collect(),
-            discord,
         };
-        let granted = permissions(&["lrclib.net", "example.com"], false);
-        assert!(granted.covers(&permissions(&["lrclib.net"], false)));
+        let granted = permissions(&["lrclib.net", "example.com"]);
+        assert!(granted.covers(&permissions(&["lrclib.net"])));
         assert!(granted.covers(&PluginPermissions::default()));
-        assert!(!granted.covers(&permissions(&["lrclib.net"], true)));
-        assert!(!granted.covers(&permissions(&["other.org"], false)));
+        assert!(!granted.covers(&permissions(&["other.org"])));
         assert_eq!(
-            granted.intersection(&permissions(&["example.com", "other.org"], true)),
-            permissions(&["example.com"], false)
+            granted.intersection(&permissions(&["example.com", "other.org"])),
+            permissions(&["example.com"])
         );
         assert!(PluginPermissions::default().is_empty());
-        assert!(!permissions(&[], true).is_empty());
+        assert!(!permissions(&["example.com"]).is_empty());
+    }
+
+    #[test]
+    fn the_included_plugins_carry_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(
+            &path,
+            r#"{
+                "enabled_plugins": ["sleep-timer", "discord-status"],
+                "plugin_permissions": {
+                    "online-lyrics": { "network": ["lrclib.net"] },
+                    "discord-status": { "network": [], "discord": true },
+                    "web": { "network": ["example.com"], "discord": true }
+                },
+                "plugin_settings": {
+                    "online-lyrics": { "prefer": "always", "plain": false },
+                    "discord-status": { "artist": false, "status": "title" },
+                    "sleep-timer": { "minutes": 45 }
+                }
+            }"#,
+        )
+        .unwrap();
+        let settings = Settings::load(&path);
+        assert_eq!(
+            settings.online_lyrics,
+            OnlineLyricsSettings {
+                enabled: false,
+                prefer: PreferOnlineLyrics::Always,
+                plain: false,
+            }
+        );
+        assert_eq!(
+            settings.discord_status,
+            DiscordStatusSettings {
+                enabled: true,
+                artist: false,
+                status: DiscordStatusText::Title,
+                ..DiscordStatusSettings::default()
+            }
+        );
+        assert_eq!(settings.enabled_plugins, ["sleep-timer"]);
+        assert_eq!(
+            settings.plugin_permissions.keys().collect::<Vec<_>>(),
+            ["web"]
+        );
+        assert_eq!(
+            settings.plugin_settings.keys().collect::<Vec<_>>(),
+            ["sleep-timer"]
+        );
+
+        // Once carried over, plugins of the user's own may take the ids.
+        let mut mine = settings.clone();
+        mine.enabled_plugins.push("online-lyrics".into());
+        mine.save(&path).unwrap();
+        let loaded = Settings::load(&path);
+        assert_eq!(loaded, mine);
+        assert!(!loaded.online_lyrics.enabled);
+    }
+
+    #[test]
+    fn online_lyrics_looks_up_songs_by_what_it_prefers() {
+        let lyrics = |enabled, prefer| OnlineLyricsSettings {
+            enabled,
+            prefer,
+            plain: true,
+        };
+        assert_eq!(
+            lyrics(false, PreferOnlineLyrics::Always).search(),
+            LyricsSearch::Off
+        );
+        assert_eq!(
+            lyrics(true, PreferOnlineLyrics::Never).search(),
+            LyricsSearch::Missing
+        );
+        assert_eq!(
+            lyrics(true, PreferOnlineLyrics::Untimed).search(),
+            LyricsSearch::Untimed
+        );
+        assert_eq!(
+            lyrics(true, PreferOnlineLyrics::Always).search(),
+            LyricsSearch::All
+        );
     }
 
     #[test]

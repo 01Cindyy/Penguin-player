@@ -1,14 +1,14 @@
 # Writing plugins
 
 Plugins add small features to the player: a notification when a track starts, a sleep
-timer, lyrics from the internet, your music on Discord, playback rules of your own. They
-are written in [Lua 5.4](https://www.lua.org/manual/5.4/) and run inside the app.
+timer, lyrics from the internet, playback rules of your own. They are written in
+[Lua 5.4](https://www.lua.org/manual/5.4/) and run inside the app.
 
 Every plugin runs in its own sandbox with strict time and memory limits. A plugin that
 crashes, loops forever or eats memory is stopped and reported; it can never freeze the
 app or touch your files. Plugins are offline unless they ask for more: a plugin can ask
-to connect to the websites it names, or to show what's playing on Discord, and the user
-allows that when switching it on (see [Permissions](#permissions)).
+to connect to the websites it names, and the user allows that when switching it on (see
+[Permissions](#permissions)).
 
 - [Your first plugin](#your-first-plugin)
 - [Plugin folder layout](#plugin-folder-layout)
@@ -20,7 +20,7 @@ allows that when switching it on (see [Permissions](#permissions)).
 - [Limits](#limits)
 - [The sandbox](#the-sandbox)
 - [Errors and debugging](#errors-and-debugging)
-- [Included plugins](#included-plugins)
+- [Online Lyrics and Discord Status](#online-lyrics-and-discord-status)
 - [Example plugins](#example-plugins)
 
 ## Your first plugin
@@ -85,7 +85,7 @@ inside its own folder.
 | `description` | string | no | `""` | One sentence shown in the plugin manager. |
 | `entry` | string | no | `"main.lua"` | The script to run, relative to the plugin folder. |
 | `api_version` | integer | no | current version | The plugin API version the plugin was written for. |
-| `permissions` | object | no | none | What the plugin does beyond the sandbox: `network` (a list of sites) and `discord` (`true`). See [Permissions](#permissions). |
+| `permissions` | object | no | none | What the plugin does beyond the sandbox: `network`, a list of sites. See [Permissions](#permissions). |
 | `privacy` | string | no | `""` | What the plugin sends where, in your words. Shown when the user is asked to allow its permissions. |
 | `settings` | list | no | `[]` | The settings on the plugin's settings page. See [Settings](#settings). |
 
@@ -95,11 +95,10 @@ A plugin is refused, with an explanation, when:
 - `plugin.json` is missing or isn't valid JSON,
 - `name` is empty,
 - the entry script doesn't exist or points outside the plugin folder,
-- `api_version` is newer than the app supports (the current version is **2**),
+- `api_version` is newer than the app supports (the current version is **3**),
 - a site in `permissions` isn't a plain lowercase site name such as `"lrclib.net"`
   (no `https://`, port or path), or there are more than 16,
-- a setting is malformed (see [Settings](#settings)), or there are more than 32,
-- its folder has the same name as one of the [included plugins](#included-plugins).
+- a setting is malformed (see [Settings](#settings)), or there are more than 32.
 
 ## Permissions
 
@@ -108,10 +107,9 @@ A plugin that needs more than the sandbox says so in `plugin.json`:
 ```json
 {
   "name": "Lyrics Finder",
-  "api_version": 2,
+  "api_version": 3,
   "permissions": {
-    "network": ["lrclib.net"],
-    "discord": true
+    "network": ["lrclib.net"]
   },
   "privacy": "Only the title and artist of songs without lyrics are sent."
 }
@@ -120,7 +118,6 @@ A plugin that needs more than the sandbox says so in `plugin.json`:
 | Permission | Lets the plugin use |
 |---|---|
 | `"network": ["site", ...]` | [`mp.http`](#web-requests-mphttp), for HTTPS requests to exactly these sites. `lrclib.net` doesn't cover `www.lrclib.net`; list both if you need both. |
-| `"discord": true` | [`mp.discord`](#discord-mpdiscord), to show what's playing on the user's Discord profile. |
 
 When the user switches such a plugin on, the app asks first, naming the sites and what
 the plugin may do, followed by your `privacy` text. A plugin only gets what it asks for
@@ -177,7 +174,7 @@ Everything lives in the global table `mp`.
 
 | Value | Type | Meaning |
 |---|---|---|
-| `mp.api_version` | integer | The API version of the running app (currently `2`). |
+| `mp.api_version` | integer | The API version of the running app (currently `3`). |
 | `mp.plugin.id` | string | The plugin's id (its folder name). |
 | `mp.plugin.name` | string | `name` from `plugin.json`. |
 | `mp.plugin.version` | string | `version` from `plugin.json`. |
@@ -407,7 +404,7 @@ or `nil` if it has none. Untimed lyrics never replace timed ones; the app treats
 none found. Call `mp.lyrics.provide` again to change the finder or its options, such as
 when a setting changes.
 
-With several lyrics plugins, the first lyrics found are shown. The app keeps lyrics it
+With several lyrics plugins, or one and Online Lyrics, the first lyrics found are shown. The app keeps lyrics it
 was given, so it asks only once per song. A finder that raises an error counts as having
 found none, and the app stops waiting after 20 seconds.
 
@@ -420,28 +417,6 @@ mp.lyrics.provide(function(track, done)
   end
 end)
 ```
-
-### Discord: `mp.discord`
-
-Only for plugins with [`"discord"` permission](#permissions). Shows an activity on the
-user's Discord profile while the Discord app (or Vesktop) runs on the same computer;
-otherwise nothing happens. The app sends at most one update every four seconds, the
-newest, and clears the activity when the plugin stops.
-
-`mp.discord.set_activity(activity)` shows `activity`, a table with any of:
-
-| Field | Meaning |
-|---|---|
-| `type` | `"listening"` (the default), `"playing"`, `"watching"` or `"competing"`. |
-| `details` | The first line, such as the song's title. |
-| `state` | The second line, such as the artist. |
-| `large_image` | The big picture: an image uploaded to the app's Discord application, by name (the app's icon is `"penguin"`), or an `https://` address. Covers on the computer can't be shown. |
-| `large_text` | Shown when pointing at the big picture. |
-| `small_image`, `small_text` | The same for the small picture in the corner. |
-| `elapsed_ms`, `duration_ms` | How far into the song it is and how long it is, for Discord's progress bar. |
-| `status_display` | What member lists show after "Listening to": `"name"` (the app's name, the default), `"state"` or `"details"`. |
-
-Texts are cut at 128 characters. `mp.discord.clear()` removes the activity.
 
 ### Modules: `require(name)`
 
@@ -486,8 +461,7 @@ plugins when quitting.
 ## The sandbox
 
 Plugins get Lua's pure standard libraries, and reach outside the app only through
-[`mp.http`](#web-requests-mphttp) and [`mp.discord`](#discord-mpdiscord), with the
-user's permission:
+[`mp.http`](#web-requests-mphttp), with the user's permission:
 
 | Available | |
 |---|---|
@@ -527,36 +501,12 @@ Tips:
 - Save state in the `shutdown` handler or as it changes; plugins are reloaded from
   scratch when switched off and on again.
 
-## Included plugins
+## Online Lyrics and Discord Status
 
-Two plugins come with the app. Like any other they are off until switched on, and they
-ask for their permissions first. Their source is in
-[`crates/plugins/bundled/`](../crates/plugins/bundled/), laid out like a plugin folder.
-
-### Online Lyrics (`online-lyrics`)
-
-Finds lyrics on [LRCLIB](https://lrclib.net), a free and open lyrics database, for songs
-that have none of their own. It only searches when you open a song's lyrics, and only
-sends the song's title, artist and album; the length stays on the computer and helps
-pick the best of the results, preferring timed lyrics. It searches by title and artist
-first, then by title and album, so a song whose artist or album LRCLIB names a little
-differently is still found; the title has to match either way. Songs LRCLIB has nothing
-for are remembered for a month, so they aren't searched again every time.
-
-**Prefer Online Lyrics** has it replace songs' own lyrics too: **Over Untimed Lyrics**
-swaps untimed lyrics for timed ones from LRCLIB, and **Always** uses LRCLIB's wherever it
-has them, for consistency. Either way, timed lyrics win over untimed ones, so a song's
-own timed lyrics are never swapped for untimed ones. **Lyrics Without Timing** turns
-plain (untimed) lyrics from LRCLIB off.
-
-Lyrics it finds are kept in the app's cache, or as `.lrc` files beside the songs with
-**Save Next to Songs** on the Plugins page (never over a song's own `.lrc` file).
-
-### Discord Status (`discord-status`)
-
-Shows the playing song on your Discord profile, as "Listening to Penguin Player", with
-the app's icon. Its settings choose what is shown: the title, artist and album, the
-progress bar, whether paused songs stay, and what member lists show after "Listening to".
+Up to version 1.3, Online Lyrics and Discord Status were plugins included with the app.
+They're now part of the app, switched on under **Online** in Preferences → General, so
+their ids (`online-lyrics` and `discord-status`) are free for plugins of your own. API
+version 3 took `mp.discord` out with them: plugins can no longer use Discord.
 
 ## Example plugins
 

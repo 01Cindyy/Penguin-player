@@ -1,4 +1,5 @@
-//! The General page: the music folder, the library and playback.
+//! The General page: the music folder, the library, playback, what goes online and
+//! performance.
 
 use std::path::Path;
 use std::rc::Rc;
@@ -23,6 +24,7 @@ pub(super) fn page(ctx: &Rc<AppContext>) -> adw::PreferencesPage {
     page.add(&folder_group(ctx));
     page.add(&library_group(ctx));
     page.add(&playback_group(ctx));
+    page.add(&super::online::group(ctx));
     page.add(&performance_group(ctx));
     page.add(&clear_group(ctx));
     page

@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 mp-core.workspace = true
+mp-online.workspace = true
 async-channel.workspace = true
 log.workspace = true
 serde.workspace = true
@@ -19,6 +20,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 mlua = { version = "0.12", features = ["lua54", "vendored", "serde"] }
 memchr = "2"
+# Only for reading web addresses plugins ask for; the requests go through mp-online.
 ureq = "3"
 
 # Only for switching the plugin thread to the "C" locale (see `src/sandbox/locale.rs`).

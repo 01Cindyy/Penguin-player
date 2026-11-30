@@ -1,5 +1,5 @@
-//! Discord Rich Presence for plugins the user allowed to use it (`mp.discord`): what is
-//! playing, shown on the user's Discord profile.
+//! Discord Status: what is playing, shown on the user's Discord profile through
+//! Discord Rich Presence.
 //!
 //! The Discord app on the same computer listens on a local socket (`discord-ipc-0`), or
 //! on Windows a named pipe of that name.
@@ -7,13 +7,16 @@
 //! Discord application, then `SET_ACTIVITY` commands. Nothing goes over the internet
 //! from here, and nothing happens while Discord isn't running.
 
-use std::cell::RefCell;
+mod status;
+
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
+
+pub use status::status_activity;
 
 /// Updates are sent at most this often: Discord accepts five per 20 seconds. Later
 /// ones wait, and only the newest is sent.
@@ -23,44 +26,9 @@ const RETRY_INTERVAL: Duration = Duration::from_secs(15);
 /// Longest wait for Discord to answer.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Discord cuts texts longer than this.
-pub(crate) const MAX_TEXT_CHARS: usize = 128;
-
-/// What kind of activity Discord says the user is doing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ActivityKind {
-    Playing,
-    #[default]
-    Listening,
-    Watching,
-    Competing,
-}
-
-impl ActivityKind {
-    pub const ALL: [ActivityKind; 4] = [
-        ActivityKind::Playing,
-        ActivityKind::Listening,
-        ActivityKind::Watching,
-        ActivityKind::Competing,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            ActivityKind::Playing => "playing",
-            ActivityKind::Listening => "listening",
-            ActivityKind::Watching => "watching",
-            ActivityKind::Competing => "competing",
-        }
-    }
-
-    fn code(self) -> u8 {
-        match self {
-            ActivityKind::Playing => 0,
-            ActivityKind::Listening => 2,
-            ActivityKind::Watching => 3,
-            ActivityKind::Competing => 5,
-        }
-    }
-}
+const MAX_TEXT_CHARS: usize = 128;
+/// The kind of activity Discord says the user is doing: "Listening to".
+const LISTENING: u8 = 2;
 
 /// Which text Discord shows after "Listening to" in member lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -75,20 +43,6 @@ pub enum StatusDisplay {
 }
 
 impl StatusDisplay {
-    pub const ALL: [StatusDisplay; 3] = [
-        StatusDisplay::Name,
-        StatusDisplay::State,
-        StatusDisplay::Details,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            StatusDisplay::Name => "name",
-            StatusDisplay::State => "state",
-            StatusDisplay::Details => "details",
-        }
-    }
-
     fn code(self) -> u8 {
         match self {
             StatusDisplay::Name => 0,
@@ -98,19 +52,18 @@ impl StatusDisplay {
     }
 }
 
-/// What a plugin shows on Discord. Texts are at most [`MAX_TEXT_CHARS`] long.
+/// What Discord shows, "Listening to" the app. Texts are at most [`MAX_TEXT_CHARS`]
+/// long.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Activity {
-    pub kind: ActivityKind,
     /// The first line, such as the song's title.
     pub details: Option<String>,
     /// The second line, such as the artist.
     pub state: Option<String>,
-    /// An image uploaded to the app's Discord application, by name, or an `https://` URL.
+    /// An image uploaded to the app's Discord application, by name.
     pub large_image: Option<String>,
+    /// Shown when pointing at the image.
     pub large_text: Option<String>,
-    pub small_image: Option<String>,
-    pub small_text: Option<String>,
     /// When the song started and will end, in milliseconds since 1970, for the
     /// progress bar.
     pub started_ms: Option<u64>,
@@ -131,7 +84,7 @@ impl Activity {
 
     fn to_json(&self) -> Value {
         let mut activity = json!({
-            "type": self.kind.code(),
+            "type": LISTENING,
             "status_display_type": self.status_display.code(),
             "instance": false,
         });
@@ -145,8 +98,6 @@ impl Activity {
         let images = [
             ("large_image", &self.large_image),
             ("large_text", &self.large_text),
-            ("small_image", &self.small_image),
-            ("small_text", &self.small_text),
         ];
         for (name, value) in images {
             if let Some(value) = value {
@@ -168,19 +119,6 @@ impl Activity {
 
 fn millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
-}
-
-/// Where activities go: [`DiscordPresence`] in the app, a recorder in tests.
-pub trait Presence: Send + Sync {
-    /// Shows `activity` on the user's profile, or nothing for `None`.
-    fn set(&self, activity: Option<Activity>);
-}
-
-/// Shows nothing. Plugins get it where Discord isn't available.
-pub struct NoPresence;
-
-impl Presence for NoPresence {
-    fn set(&self, _activity: Option<Activity>) {}
 }
 
 /// How [`DiscordPresence`] reaches Discord.
@@ -206,8 +144,8 @@ impl DiscordConfig {
     }
 }
 
-/// Talks to the Discord app on a thread of its own, started when a plugin first shows
-/// something. Dropping it clears the activity.
+/// Talks to the Discord app on a thread of its own, started when something is first
+/// shown. Dropping it clears the activity.
 pub struct DiscordPresence {
     config: DiscordConfig,
     updates: Mutex<Option<mpsc::Sender<Option<Activity>>>>,
@@ -246,10 +184,9 @@ impl DiscordPresence {
         }
         updates.clone()
     }
-}
 
-impl Presence for DiscordPresence {
-    fn set(&self, activity: Option<Activity>) {
+    /// Shows `activity` on the user's profile, or nothing for `None`.
+    pub fn set(&self, activity: Option<Activity>) {
         let started = self
             .updates
             .lock()
@@ -567,37 +504,6 @@ fn socket_paths() -> Vec<std::path::PathBuf> {
     paths
 }
 
-/// Sends what plugins show to a [`Presence`], remembering which plugin showed it so
-/// it can be cleared when that plugin stops.
-pub(crate) struct SharedPresence {
-    presence: Arc<dyn Presence>,
-    owner: RefCell<Option<String>>,
-}
-
-impl SharedPresence {
-    pub fn new(presence: Arc<dyn Presence>) -> Self {
-        Self {
-            presence,
-            owner: RefCell::new(None),
-        }
-    }
-
-    pub fn set(&self, plugin: &str, activity: Option<Activity>) {
-        let mut owner = self.owner.borrow_mut();
-        match activity {
-            Some(activity) => {
-                *owner = Some(plugin.to_owned());
-                self.presence.set(Some(activity));
-            }
-            None if owner.as_deref() == Some(plugin) => {
-                *owner = None;
-                self.presence.set(None);
-            }
-            None => {}
-        }
-    }
-}
-
 #[cfg(all(test, unix))]
 mod tests {
     use std::io::{Read, Write};
@@ -744,30 +650,5 @@ mod tests {
         let presence = DiscordPresence::new(DiscordConfig::new(""));
         presence.set(Some(Activity::default()));
         assert!(presence.updates.lock().unwrap().is_none());
-    }
-
-    #[test]
-    fn a_plugin_clears_only_what_it_showed() {
-        struct Recorder(Mutex<Vec<Option<Activity>>>);
-        impl Presence for Recorder {
-            fn set(&self, activity: Option<Activity>) {
-                self.0.lock().unwrap().push(activity);
-            }
-        }
-        let recorder = Arc::new(Recorder(Mutex::new(Vec::new())));
-        let shared = SharedPresence::new(recorder.clone());
-        shared.set("a", Some(Activity::default()));
-        shared.set("b", None);
-        shared.set("b", Some(Activity::default()));
-        shared.set("a", None);
-        shared.set("b", None);
-        let calls: Vec<bool> = recorder
-            .0
-            .lock()
-            .unwrap()
-            .iter()
-            .map(Option::is_some)
-            .collect();
-        assert_eq!(calls, [true, true, false]);
     }
 }

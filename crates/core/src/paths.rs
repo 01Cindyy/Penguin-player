@@ -109,9 +109,15 @@ impl AppPaths {
         self.cache_dir.join("thumbnails")
     }
 
-    /// Lyrics that plugins found online, kept so they are only looked up once.
+    /// Lyrics found online, kept so they are only looked up once.
     pub fn lyrics_dir(&self) -> PathBuf {
         self.cache_dir.join("lyrics")
+    }
+
+    /// Songs Online Lyrics found no lyrics for, so it doesn't keep asking. Not in
+    /// [`Self::lyrics_dir`], which only holds lyrics.
+    pub fn lyrics_not_found_file(&self) -> PathBuf {
+        self.cache_dir.join("lyrics-not-found.json")
     }
 
     /// What the Waveform Seek Bar shows, kept so each song is only measured once.

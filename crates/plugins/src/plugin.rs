@@ -14,17 +14,15 @@ use serde_json::{Map, Value};
 
 use crate::api::settings::PluginSettings;
 use crate::api::{self, ApiContext, Deliver};
-use crate::bundled;
-use crate::discord::SharedPresence;
 use crate::errors::{self, error_at_caller};
 use crate::events::{self, EventKind};
 use crate::host::{Emitter, HostEvent, Message};
 use crate::http::{HttpClient, HttpResponse};
-use crate::lyrics::{LyricsRequests, LyricsSearch, MAX_LYRICS_BYTES, OwnLyrics};
-use crate::manifest::{PluginInfo, PluginSource};
+use crate::lyrics::{self, LyricsRequests, LyricsSearch, MAX_LYRICS_BYTES, OwnLyrics};
+use crate::manifest::PluginInfo;
 use crate::rate_limit::RateLimit;
 use crate::registry::Registry;
-use crate::sandbox::{self, MAX_SCRIPT_BYTES, Modules, time_limit};
+use crate::sandbox::{self, MAX_SCRIPT_BYTES, time_limit};
 use crate::snapshot::PlayerSnapshot;
 use crate::storage::Storage;
 use crate::text::truncate;
@@ -48,16 +46,14 @@ pub(crate) struct PluginEnv {
     /// Takes web request results back to the host thread.
     pub inbox: mpsc::Sender<Message>,
     pub request_ids: Rc<Cell<u64>>,
-    pub presence: Rc<SharedPresence>,
     pub lyrics: Rc<RefCell<LyricsRequests>>,
 }
 
 impl PluginEnv {
     /// Lets go of what plugin `id` left behind once it stopped: the lyrics it was
-    /// finding and what it showed on Discord.
+    /// finding.
     pub fn forget(&self, id: &str) {
         self.lyrics.borrow_mut().forget(id);
-        self.presence.set(id, None);
     }
 }
 
@@ -86,8 +82,10 @@ impl Plugin {
         settings: Map<String, Value>,
     ) -> Result<Self, String> {
         let log_target: Rc<str> = format!("plugin::{}", info.id).into();
-        let (source, modules) = entry_and_modules(info)?;
-        let lua = sandbox::create(modules)
+        let entry = info.manifest.entry.as_str();
+        let source = read_limited(&info.dir.join(entry), MAX_SCRIPT_BYTES)
+            .map_err(|err| format!("could not read {entry}: {err}"))?;
+        let lua = sandbox::create(&info.dir)
             .map_err(|err| format!("could not create the Lua sandbox: {err}"))?;
         let registry = Rc::new(RefCell::new(Registry::default()));
         let emitter = Emitter::new(&info.id, env.events.clone());
@@ -121,12 +119,10 @@ impl Plugin {
             http: env.http.clone(),
             deliver,
             request_ids: env.request_ids.clone(),
-            presence: env.presence.clone(),
         };
         api::install(&lua, &context)
             .map_err(|err| format!("could not set up the plugin API: {err}"))?;
 
-        let entry = info.manifest.entry.as_str();
         let loaded = {
             let _limit = time_limit::start();
             lua.load(source)
@@ -215,7 +211,7 @@ impl Plugin {
                     Ok(())
                 })?;
                 let track = events::track_table(lua, track)?;
-                track.set("lyrics", own.name())?;
+                track.set("lyrics", lyrics::own_lyrics_name(own))?;
                 finder.call::<()>((track, done))
             })
         });
@@ -329,26 +325,6 @@ impl Plugin {
         self.consecutive_errors += 1;
         if self.error_limit.allow(&self.log_target) {
             self.emitter.error(message.to_owned());
-        }
-    }
-}
-
-/// The entry script's source, and where `require` finds the plugin's modules.
-fn entry_and_modules(info: &PluginInfo) -> Result<(Vec<u8>, Modules), String> {
-    let entry = info.manifest.entry.as_str();
-    match &info.source {
-        PluginSource::Folder(dir) => {
-            let source = read_limited(&dir.join(entry), MAX_SCRIPT_BYTES)
-                .map_err(|err| format!("could not read {entry}: {err}"))?;
-            Ok((source, Modules::Folder(dir.clone())))
-        }
-        PluginSource::Bundled => {
-            let plugin =
-                bundled::find(&info.id).ok_or("isn't included in this version of the app")?;
-            let source = plugin
-                .file(entry)
-                .ok_or_else(|| format!("could not read {entry}"))?;
-            Ok((source.as_bytes().to_vec(), Modules::Bundled(plugin)))
         }
     }
 }

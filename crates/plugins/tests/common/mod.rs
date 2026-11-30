@@ -8,10 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mp_core::{AudioFormat, PlayerCommand, Track, TrackId};
-use mp_plugins::{
-    Activity, HostConfig, HostEvent, HttpClient, HttpRequest, HttpResponse, PluginHost, Presence,
-    Services,
-};
+use mp_online::{HttpClient, HttpRequest, HttpResponse};
+use mp_plugins::{HostConfig, HostEvent, PluginHost, Services};
 
 /// Generous, so slow machines don't produce false failures.
 pub const TIMEOUT: Duration = Duration::from_secs(5);
@@ -110,32 +108,6 @@ pub fn ok(body: &str) -> Result<HttpResponse, String> {
         status: 200,
         body: body.as_bytes().to_vec(),
     })
-}
-
-/// A stand-in for Discord that remembers what plugins show.
-#[derive(Default)]
-pub struct FakeDiscord {
-    pub shown: Mutex<Vec<Option<Activity>>>,
-}
-
-impl FakeDiscord {
-    /// What was shown last, waiting for it to arrive.
-    pub fn last(&self) -> Option<Activity> {
-        let deadline = Instant::now() + TIMEOUT;
-        loop {
-            if let Some(last) = self.shown.lock().unwrap().last() {
-                return last.clone();
-            }
-            assert!(Instant::now() < deadline, "nothing reached Discord");
-            std::thread::sleep(Duration::from_millis(2));
-        }
-    }
-}
-
-impl Presence for FakeDiscord {
-    fn set(&self, activity: Option<Activity>) {
-        self.shown.lock().unwrap().push(activity);
-    }
 }
 
 pub fn write(path: &Path, contents: &str) {

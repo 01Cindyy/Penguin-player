@@ -1,7 +1,6 @@
 //! The `mp` table: everything a plugin script can do. See `docs/plugins.md` for the
 //! user-facing reference; keep the two in sync.
 
-mod discord;
 pub(crate) mod http;
 mod json;
 mod lyrics;
@@ -19,7 +18,6 @@ use mlua::{Function, Lua, Table, Value, Variadic};
 use mp_core::PluginPermissions;
 
 use crate::API_VERSION;
-use crate::discord::SharedPresence;
 use crate::errors::error_at_caller;
 use crate::events::EventKind;
 use crate::host::Emitter;
@@ -75,7 +73,6 @@ pub(crate) struct ApiContext {
     pub deliver: Deliver,
     /// The last web request's id, shared by all plugins.
     pub request_ids: Rc<Cell<u64>>,
-    pub presence: Rc<SharedPresence>,
 }
 
 /// Installs the global `mp` table, and `print` as an alias of `mp.log.info`.
@@ -92,7 +89,6 @@ pub(crate) fn install(lua: &Lua, context: &ApiContext) -> mlua::Result<()> {
     mp.set("http", http::table(lua, context)?)?;
     mp.set("json", json::table(lua)?)?;
     mp.set("lyrics", lyrics::table(lua, context)?)?;
-    mp.set("discord", discord::table(lua, context)?)?;
 
     let log = log_table(lua, &context.log_target)?;
     lua.globals()

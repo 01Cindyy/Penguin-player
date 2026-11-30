@@ -1559,6 +1559,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mp-online"
+version = "1.3.0"
+dependencies = [
+ "log",
+ "mp-core",
+ "serde_json",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
 name = "mp-plugins"
 version = "1.3.0"
 dependencies = [
@@ -1568,6 +1579,7 @@ dependencies = [
  "memchr",
  "mlua",
  "mp-core",
+ "mp-online",
  "serde",
  "serde_json",
  "tempfile",
@@ -1943,6 +1955,7 @@ dependencies = [
  "mp-audio",
  "mp-core",
  "mp-library",
+ "mp-online",
  "mp-plugins",
  "mp-theme",
  "serde_json",

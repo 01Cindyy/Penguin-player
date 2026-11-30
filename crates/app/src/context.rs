@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -10,13 +11,16 @@ use mp_core::{
     APP_DIR_NAME, AppPaths, ColorSchemePreference, CornerStyle, Session, Settings, Transparency,
 };
 use mp_library::Library;
+use mp_online::{HttpClient, WebClient};
 
 use crate::display::DisplayOptions;
 use crate::model::LibraryStore;
 use crate::player::Player;
 use crate::services::blur::WindowBlur;
 use crate::services::covers::CoverCache;
+use crate::services::discord::DiscordStatus;
 use crate::services::library::LibraryService;
+use crate::services::lyrics::LyricsService;
 use crate::services::plugins::PluginService;
 use crate::services::theme::ThemeManager;
 use crate::services::waveforms::Waveforms;
@@ -39,6 +43,9 @@ pub struct AppContext {
     /// Loads, scans and watches the music folder.
     pub library_service: LibraryService,
     pub plugins: PluginService,
+    /// Lyrics found online, by Online Lyrics and plugins.
+    pub lyrics: LyricsService,
+    pub discord: DiscordStatus,
     /// Moves the content pane between pages.
     pub navigator: Navigator,
     /// Settings that change what several widgets show; widgets bind to it.
@@ -71,11 +78,15 @@ impl AppContext {
         let store = LibraryStore::new();
         let player = Player::new(&store, &settings);
         let themes = ThemeManager::new(&paths);
+        // One client for every web request, so they share connections.
+        let web: Arc<dyn HttpClient> = Arc::new(WebClient::default());
 
         let ctx = Rc::new_cyclic(|weak: &Weak<AppContext>| AppContext {
             app: app.clone(),
             covers: CoverCache::new(&paths),
-            plugins: PluginService::new(&paths),
+            plugins: PluginService::new(&paths, web.clone()),
+            lyrics: LyricsService::new(&paths, web),
+            discord: DiscordStatus::new(),
             library_service: LibraryService::new(),
             navigator: Navigator::new(weak.clone()),
             display: DisplayOptions::new(&settings),
@@ -116,11 +127,14 @@ impl AppContext {
         ctx
     }
 
-    /// Starts background work: library loading and scanning, plugins and OS media
-    /// controls. Call once the main window exists, so the UI appears without waiting.
+    /// Starts background work: library loading and scanning, plugins, what's switched
+    /// on online and OS media controls. Call once the main window exists, so the UI
+    /// appears without waiting.
     pub fn start(self: &Rc<Self>) {
         self.library_service.start(self);
         self.plugins.start(self);
+        self.lyrics.start(self);
+        self.discord.start(self);
         crate::services::media_controls::start(self);
     }
 
@@ -129,6 +143,7 @@ impl AppContext {
     pub fn shutdown(&self) {
         // Plugins first: their shutdown handlers may still change settings.
         self.plugins.shutdown();
+        self.discord.shutdown();
         self.save_settings_now();
         self.save_session();
         self.player.shutdown();

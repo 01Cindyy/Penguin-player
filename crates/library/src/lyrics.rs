@@ -1,5 +1,5 @@
-//! Finding a song's lyrics: in an `.lrc` file beside it, or in its tags. Lyrics that
-//! plugins find online are kept in a cache, or beside the song if the user wants.
+//! Finding a song's lyrics: in an `.lrc` file beside it, or in its tags. Lyrics found
+//! online are kept in a cache, or beside the song if the user wants.
 
 use std::fs;
 use std::io::{self, Write};
@@ -35,13 +35,13 @@ pub fn read_lyrics(path: &Path) -> Option<Lyrics> {
     }
 }
 
-/// Lyrics a plugin found for the song at `path`, if [`save_found_lyrics`] kept them in
+/// Lyrics found online for the song at `path`, if [`save_found_lyrics`] kept them in
 /// `cache_dir`.
 pub fn read_found_lyrics(cache_dir: &Path, song: &Path) -> Option<Lyrics> {
     read_text(&cached_file(cache_dir, song)).and_then(|text| Lyrics::parse(&text))
 }
 
-/// Keeps lyrics a plugin found for the song at `song`, so they are looked up only once:
+/// Keeps lyrics found online for the song at `song`, so they are looked up only once:
 /// as an `.lrc` file beside the song if `beside` (unless one is there already, or the
 /// folder can't be written to), otherwise in `cache_dir`. Returns where they went.
 pub fn save_found_lyrics(

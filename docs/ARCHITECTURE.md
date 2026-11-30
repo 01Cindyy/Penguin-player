@@ -14,9 +14,11 @@ crates/
                              Also the visualiser's audio tap (Scope) and analysis (Spectrum).
   library/   mp-library      Folder scanning (lofty tags), SQLite storage, playlists, favourites, folder watching.
                              Finding a song's lyrics (its tags or an .lrc file beside it).
-  plugins/   mp-plugins      Sandboxed Lua plugin host (one thread, one Lua state per plugin), the
-                             plugins shipped with the app, and the web and Discord access the user
-                             may allow plugins.
+  online/    mp-online       Online Lyrics (searching LRCLIB) and Discord Status (Rich Presence
+                             through the Discord app's local socket), both off until switched on,
+                             and the HTTPS client plugins' web requests go through too.
+  plugins/   mp-plugins      Sandboxed Lua plugin host (one thread, one Lua state per plugin), and
+                             the web access the user may allow plugins.
   theme/     mp-theme        theme.json (+ optional style.css) → GTK CSS. Built-in and pywal themes.
   app/       penguin-player  GTK4/libadwaita front end. Glues everything together.
 docs/                        Architecture, theme and plugin authoring guides, screenshots.
@@ -28,8 +30,9 @@ packaging/                   Release packages (.deb, .rpm, AppImage, .tar.gz) bu
                              container, the third-party licence notice, and the AUR PKGBUILD.
 ```
 
-Dependency direction is strictly downwards: `app` → {`audio`, `library`, `plugins`, `theme`} → `core`.
-The backend crates never depend on each other or on GTK, so each can be tested and reused on its own.
+Dependency direction is strictly downwards: `app` → {`audio`, `library`, `plugins`, `online`, `theme`} → `core`.
+The backend crates never depend on GTK, and only `plugins` depends on another (`online`, for
+its web client), so each can be tested and reused on its own.
 
 ## Threads and data flow
 
@@ -42,8 +45,9 @@ The backend crates never depend on each other or on GTK, so each can be tested a
 | Cover decoding | `app` (`services::covers`) on GIO's blocking pool | `gio::spawn_blocking` futures |
 | Waveform analysis | `app` (`services::waveforms`) on GIO's blocking pool, with `mp_audio::analyse_waveform` | `gio::spawn_blocking` futures |
 | Plugin host | `mp-plugins` | `async_channel::Receiver<HostEvent>` |
-| Plugin web requests (one each) | `mp-plugins` (`http`, ureq) | the plugin host's inbox |
-| Discord connection (once a plugin shows something) | `mp-plugins` (`discord`) | — (fed by the plugin host) |
+| Plugin web requests (one each) | `mp-plugins` (`http`), through `mp_online::WebClient` | the plugin host's inbox |
+| Online Lyrics searches | `app` (`services::lyrics`) on GIO's blocking pool, with `mp_online::OnlineLyrics` | `gio::spawn_blocking` futures |
+| Discord connection (once Discord Status shows something) | `mp-online` (`discord`) | — (fed by `services::discord`) |
 | Media controls (MPRIS) | `souvlaki` | callback → `async_channel` |
 
 The UI consumes every channel with `glib::spawn_future_local`, so all UI state is only
@@ -75,7 +79,8 @@ the device's latency) and analyses it with `mp_audio::Spectrum`. Visualisers hol
    and `load`s it, or stops at the end of the queue.
 5. Every `PlayerCommand` (UI buttons, keyboard shortcuts, MPRIS, plugins) goes through
    one `Player::execute` method, so behaviour is identical whichever source issues it.
-6. The player broadcasts `mp_core::PlayerEvent`s to the plugin host and media controls.
+6. The player broadcasts `mp_core::PlayerEvent`s to the plugin host, Discord Status and
+   media controls.
 7. On quitting, `AppContext::shutdown` saves the queue and the place in it as a
    `mp_core::Session` (`session.json`, songs named by their files). The next run brings
    it back once the library has loaded (`Player::restore_session`): the same song,
@@ -167,19 +172,30 @@ With lyrics on, Now Playing shows them in the right half of pages at least 860 s
 (an `OverlaySplitView` whose sidebar is half the page). Narrower pages have no room for
 them, so they only show the art, grey out the Lyrics switch and load no lyrics. The page
 reads the lyrics once per song on a blocking thread, the song's own with
-`mp_library::read_lyrics` and those plugins found before with `read_found_lyrics`, and
+`mp_library::read_lyrics` and those found online before with `read_found_lyrics`, and
 hands the `LyricsView` the result; the view follows the player's position by itself, and
-keeps the line being sung in its middle. Plugins find lyrics
-(`mp.lyrics.provide`) for songs without any, or also for songs whose own lyrics they
-may replace; `LyricsSearch` says which songs, all plugins together, and `OwnLyrics` what
-a song has. Lyrics found before replace the song's own while plugins would look it up,
-and untimed lyrics never replace timed ones. If plugins look the song up and found
-nothing before, the page waits a second (so skipping songs doesn't search), asks through
-`PluginService::find_lyrics`, shows the song's own lyrics or a spinner meanwhile, and
-saves what is found with `mp_library::save_found_lyrics`: in the cache, or as an `.lrc`
-file beside the song with `save_found_lyrics` on.
+keeps the line being sung in its middle. Online Lyrics and plugins (`mp.lyrics.provide`)
+find lyrics for songs without any, or also for songs whose own lyrics they may replace;
+`LyricsSearch` says which songs, all of them together (`LyricsService::search`), and
+`OwnLyrics` what a song has. Lyrics found before replace the song's own while the song
+would be looked up, and untimed lyrics never replace timed ones. If the song is looked
+up and nothing was found before, the page waits a second (so skipping songs doesn't
+search), asks through `LyricsService::find`, which asks Online Lyrics and the plugins at
+once and answers with the first lyrics found, shows the song's own lyrics or a spinner
+meanwhile, and saves what is found with `mp_library::save_found_lyrics`: in the cache,
+or as an `.lrc` file beside the song with `save_found_lyrics` on.
 
-Plugins ask for `permissions` (sites for `mp.http`, `discord` for `mp.discord`) in
+Online Lyrics searches LRCLIB by title and artist, then by a shorter title ("Song" for
+"Song (Live)"), then by title and album, and picks the result whose length is closest to
+the song's, preferring timed lyrics and the same album. Songs it finds nothing for are
+kept in `lyrics-not-found.json` and searched for again after a month.
+
+Online Lyrics and Discord Status are switched on, and set, in the Online group on the
+General page (`Settings::online_lyrics` and `Settings::discord_status`). Up to 1.3 they
+were plugins included with the app; `Settings::load` carries their switches and settings
+over and frees their plugin ids.
+
+Plugins ask for `permissions` (sites for `mp.http`) in
 `plugin.json`; the Plugins page asks the user before switching such a plugin on and
 saves what was allowed in `Settings::plugin_permissions`. The host gives each plugin
 what it asks for *and* was allowed. A plugin that asks for more than it was allowed,
@@ -221,6 +237,9 @@ crates/app/
       blur.rs               Blur behind the translucent window (Wayland, cfg-gated).
       plugins.rs            PluginService: runs the Lua host, forwards player events,
                             keeps permissions and plugin settings, asks for lyrics.
+      lyrics.rs             LyricsService: lyrics found online, by Online Lyrics and
+                            plugins together.
+      discord.rs            DiscordStatus: the playing song on Discord, from player events.
       media_controls.rs     MPRIS / Windows media overlay (cfg-gated, isolated).
       waveforms.rs          The playing song's waveform for the Waveform Seek Bar: from the
                             cache, or measured in the background the first time it plays.
@@ -231,8 +250,9 @@ crates/app/
       window.rs             The main window (layout above) and its breakpoints.
       navigation.rs         Route (names a page) and Navigator (builds and shows it).
       sidebar.rs, player_bar.rs, queue_panel.rs, folder_banner.rs, onboarding.rs
-      preferences/          The dialog: General, Appearance, Plugins pages (plugin
-                            settings pages and permission prompts in plugins.rs).
+      preferences/          The dialog: General, Appearance, Plugins pages (the Online group
+                            and its settings pages in online.rs; plugin settings pages and
+                            permission prompts in plugins.rs).
       dialogs.rs            Shared dialogs: clear library, choose folder, playlists, and
                             images for playlists and Favourites.
       context_menu.rs       Right-click, long press and Menu key, the same everywhere.
@@ -447,7 +467,8 @@ under `<dir>` with `PENGUIN_PLAYER_HOME=<dir>`):
 | `<data>/plugin-data/` | | Plugin storage |
 | `<cache>/covers/`, `<cache>/thumbnails/` | `~/.cache/penguin-player/` | Extracted and downscaled cover art |
 | `<cache>/opened-covers/` | | Covers of songs opened from outside the library, emptied when the app quits |
-| `<cache>/lyrics/` | | Lyrics that plugins found, named after the song's path (`mp_core::files::song_cache_key`) |
+| `<cache>/lyrics/` | | Lyrics found online, named after the song's path (`mp_core::files::song_cache_key`) |
+| `<cache>/lyrics-not-found.json` | | Songs Online Lyrics found none for, searched for again after a month |
 | `<cache>/waveforms/` | | What the Waveform Seek Bar shows, named the same way |
 
 ## Conventions

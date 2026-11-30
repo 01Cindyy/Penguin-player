@@ -2,7 +2,7 @@
 //! (`mp.lyrics.provide`). The first lyrics a plugin finds answer the request; if every
 //! plugin asked finds none, the answer is none.
 
-use mp_core::Lyrics;
+pub(crate) use mp_core::{LyricsSearch, OwnLyrics};
 
 use crate::host::HostEvent;
 
@@ -13,60 +13,12 @@ const MAX_PENDING: usize = 8;
 /// Most bytes of lyrics a plugin may answer with.
 pub(crate) const MAX_LYRICS_BYTES: usize = 1024 * 1024;
 
-/// The lyrics a song has of its own, in its tags or an `.lrc` file beside it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OwnLyrics {
-    Missing,
-    Untimed,
-    Timed,
-}
-
-impl OwnLyrics {
-    pub fn of(lyrics: Option<&Lyrics>) -> Self {
-        match lyrics {
-            None => Self::Missing,
-            Some(lyrics) if lyrics.is_synced() => Self::Timed,
-            Some(_) => Self::Untimed,
-        }
-    }
-
-    /// Whether `found` may replace them: untimed lyrics never replace timed ones.
-    pub fn yield_to(self, found: &Lyrics) -> bool {
-        self != Self::Timed || found.is_synced()
-    }
-
-    /// What plugins see in `track.lyrics`.
-    pub(crate) fn name(self) -> Option<&'static str> {
-        match self {
-            Self::Missing => None,
-            Self::Untimed => Some("untimed"),
-            Self::Timed => Some("timed"),
-        }
-    }
-}
-
-/// The songs plugins find lyrics for, by the lyrics the songs have of their own.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub enum LyricsSearch {
-    /// No plugin finds lyrics.
-    #[default]
-    Off,
-    /// Songs without lyrics.
-    Missing,
-    /// Songs without timed lyrics.
-    Untimed,
-    /// Every song.
-    All,
-}
-
-impl LyricsSearch {
-    /// Whether songs with `own` lyrics are looked up.
-    pub fn covers(self, own: OwnLyrics) -> bool {
-        match own {
-            OwnLyrics::Missing => self >= Self::Missing,
-            OwnLyrics::Untimed => self >= Self::Untimed,
-            OwnLyrics::Timed => self == Self::All,
-        }
+/// What plugins see in `track.lyrics` for a song with `own` lyrics.
+pub(crate) fn own_lyrics_name(own: OwnLyrics) -> Option<&'static str> {
+    match own {
+        OwnLyrics::Missing => None,
+        OwnLyrics::Untimed => Some("untimed"),
+        OwnLyrics::Timed => Some("timed"),
     }
 }
 
@@ -122,11 +74,7 @@ impl LyricsRequests {
         };
         pending.waiting.swap_remove(asked);
         let own = pending.own;
-        let lyrics = lyrics.filter(|lyrics| {
-            !lyrics.trim().is_empty()
-                && (own != OwnLyrics::Timed
-                    || Lyrics::parse(lyrics).is_some_and(|found| own.yield_to(&found)))
-        });
+        let lyrics = lyrics.filter(|lyrics| own.accepts(lyrics));
         if lyrics.is_some() || pending.waiting.is_empty() {
             self.pending.remove(index);
             self.finish(id, lyrics);
@@ -219,25 +167,6 @@ mod tests {
         requests.start(2, OwnLyrics::Untimed, plugins(&["a"]));
         requests.answer(2, "a", Some("plain words".into()));
         assert_eq!(answers(&receiver), [(2, Some("plain words".into()))]);
-    }
-
-    #[test]
-    fn searches_cover_songs_by_their_own_lyrics() {
-        use LyricsSearch::*;
-        let own = [OwnLyrics::Missing, OwnLyrics::Untimed, OwnLyrics::Timed];
-        let covered = |search: LyricsSearch| own.map(|own| search.covers(own));
-        assert_eq!(covered(Off), [false, false, false]);
-        assert_eq!(covered(Missing), [true, false, false]);
-        assert_eq!(covered(Untimed), [true, true, false]);
-        assert_eq!(covered(All), [true, true, true]);
-
-        let timed = Lyrics::parse("[00:01.00] timed").unwrap();
-        let plain = Lyrics::parse("plain").unwrap();
-        assert_eq!(OwnLyrics::of(Some(&timed)), OwnLyrics::Timed);
-        assert_eq!(OwnLyrics::of(Some(&plain)), OwnLyrics::Untimed);
-        assert!(OwnLyrics::Timed.yield_to(&timed));
-        assert!(!OwnLyrics::Timed.yield_to(&plain));
-        assert!(OwnLyrics::Untimed.yield_to(&plain));
     }
 
     #[test]

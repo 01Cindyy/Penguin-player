@@ -19,13 +19,14 @@ mod require;
 mod string_lib;
 pub(crate) mod time_limit;
 
+use std::path::Path;
+
 use mlua::chunk::ChunkMode;
 use mlua::{Lua, LuaOptions, StdLib, Table, Value};
 
 use crate::errors::{SANDBOX_SOURCE, describe, relocated_to_caller};
 
 pub(crate) use locale::ThreadLocale;
-pub(crate) use require::Modules;
 pub use time_limit::CALLBACK_TIME_LIMIT;
 
 /// Most memory one plugin's Lua state may use.
@@ -46,8 +47,8 @@ fn safe_libraries() -> StdLib {
     StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8 | StdLib::COROUTINE | StdLib::OS
 }
 
-/// Creates a sandboxed Lua state for a plugin whose modules are `modules`.
-pub(crate) fn create(modules: Modules) -> mlua::Result<Lua> {
+/// Creates a sandboxed Lua state for the plugin in folder `dir`.
+pub(crate) fn create(dir: &Path) -> mlua::Result<Lua> {
     let lua = Lua::new_with(safe_libraries(), LuaOptions::default())?;
     let globals = lua.globals();
     for name in REMOVED_GLOBALS {
@@ -57,7 +58,7 @@ pub(crate) fn create(modules: Modules) -> mlua::Result<Lua> {
     string.raw_set("dump", Value::Nil)?;
     string_lib::install(&lua, &string)?;
     restrict_os(&lua, &globals)?;
-    require::install(&lua, &globals, modules)?;
+    require::install(&lua, &globals, dir)?;
     run_prelude(&lua)?;
     freeze_function_names(&lua)?;
     time_limit::install(&lua)?;
@@ -143,7 +144,7 @@ mod tests {
         let dir = root.path().join("plugin");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(root.path().join("secret.lua"), "return 'secret'").unwrap();
-        let lua = create(Modules::Folder(dir.clone())).unwrap();
+        let lua = create(&dir).unwrap();
         Sandbox {
             _root: root,
             dir,

@@ -21,12 +21,12 @@ pub const APP_DIR_NAME: &str = "penguin-player";
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Where the app is developed. Web requests from plugins name it, so sites know who asks.
+/// Where the app is developed. Web requests name it, so sites know who asks.
 pub const APP_WEBSITE: &str = "https://github.com/01Cindyy/Penguin-player";
 
-/// The app's application in Discord's developer portal. Discord shows its name
-/// ("Listening to Penguin Player"), and plugins can show the images uploaded to it
-/// (the app's icon is `penguin`). An empty id leaves Discord out.
+/// The app's application in Discord's developer portal. Discord Status shows its name
+/// ("Listening to Penguin Player") and the app's icon uploaded to it (`penguin`). An
+/// empty id leaves Discord out.
 pub const DISCORD_APPLICATION_ID: &str = "1559915885395976192";
 
 #[cfg(test)]

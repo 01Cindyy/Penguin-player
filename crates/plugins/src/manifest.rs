@@ -9,7 +9,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::API_VERSION;
-use crate::bundled::{self, BundledPlugin};
 
 /// Name of the manifest file inside a plugin folder.
 pub const MANIFEST_FILE: &str = "plugin.json";
@@ -206,80 +205,45 @@ fn default_api_version() -> u32 {
     API_VERSION
 }
 
-/// Where a plugin's files are.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PluginSource {
-    /// A folder in the user's plugins folder.
-    Folder(PathBuf),
-    /// Inside the app.
-    Bundled,
-}
-
-/// A plugin found on disk or shipped with the app, for listing in the UI.
+/// A plugin found on disk, for listing in the UI.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PluginInfo {
     pub id: String,
-    pub source: PluginSource,
+    /// The plugin's folder.
+    pub dir: PathBuf,
     pub manifest: PluginManifest,
     /// Why the plugin cannot be loaded (bad manifest, missing entry script, newer API...).
     pub problem: Option<String>,
 }
 
-impl PluginInfo {
-    pub fn is_bundled(&self) -> bool {
-        self.source == PluginSource::Bundled
-    }
-}
-
-/// The plugins shipped with the app and those in `plugins_dir`, sorted by display
-/// name. Folders with a broken manifest are still listed (named after the folder) with
-/// `problem` set.
+/// The plugins in `plugins_dir`, sorted by display name. Folders with a broken manifest
+/// are still listed (named after the folder) with `problem` set.
 pub fn discover(plugins_dir: &Path) -> Vec<PluginInfo> {
-    let mut plugins: Vec<PluginInfo> = bundled::all().iter().map(inspect_bundled).collect();
-    match std::fs::read_dir(plugins_dir) {
-        Ok(entries) => plugins.extend(
-            entries
-                .filter_map(Result::ok)
-                .map(|entry| entry.path())
-                .filter(|path| path.is_dir() && !path.file_name().is_some_and(is_hidden_name))
-                .filter_map(|dir| inspect(&dir)),
-        ),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
-        Err(err) => log::warn!("Could not list plugins in {}: {err}", plugins_dir.display()),
-    }
+    let mut plugins: Vec<PluginInfo> = match std::fs::read_dir(plugins_dir) {
+        Ok(entries) => entries
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| path.is_dir() && !path.file_name().is_some_and(is_hidden_name))
+            .filter_map(|dir| inspect(&dir))
+            .collect(),
+        Err(err) => {
+            if err.kind() != io::ErrorKind::NotFound {
+                log::warn!("Could not list plugins in {}: {err}", plugins_dir.display());
+            }
+            Vec::new()
+        }
+    };
     plugins.sort_by_cached_key(|plugin| (plugin.manifest.name.to_lowercase(), plugin.id.clone()));
     plugins
 }
 
-/// The plugin `id`: shipped with the app, or a folder in `plugins_dir`.
+/// The plugin `id`, a folder in `plugins_dir`.
 pub(crate) fn find(plugins_dir: &Path, id: &str) -> Option<PluginInfo> {
-    if let Some(plugin) = bundled::find(id) {
-        return Some(inspect_bundled(plugin));
-    }
     if !is_valid_id(id) {
         return None;
     }
     let dir = plugins_dir.join(id);
     if dir.is_dir() { inspect(&dir) } else { None }
-}
-
-fn inspect_bundled(plugin: &BundledPlugin) -> PluginInfo {
-    let (manifest, problem) = match serde_json::from_str::<PluginManifest>(plugin.manifest) {
-        Ok(manifest) => {
-            let problem = check(&manifest, |entry| plugin.file(entry).is_some()).err();
-            (manifest, problem)
-        }
-        Err(err) => (
-            placeholder_manifest(plugin.id),
-            Some(format!("{MANIFEST_FILE} is invalid: {err}")),
-        ),
-    };
-    PluginInfo {
-        id: plugin.id.to_owned(),
-        source: PluginSource::Bundled,
-        manifest,
-        problem,
-    }
 }
 
 /// Reads and validates one plugin folder. Returns `None` only when the folder name
@@ -288,14 +252,7 @@ pub(crate) fn inspect(dir: &Path) -> Option<PluginInfo> {
     let id = dir.file_name()?.to_str()?.to_owned();
     let (manifest, problem) = match read_manifest(dir) {
         Ok(mut manifest) => {
-            let problem = if bundled::find(&id).is_some() {
-                Some(format!(
-                    "{} includes a plugin with this folder name; rename the folder",
-                    mp_core::APP_NAME
-                ))
-            } else {
-                validate(dir, &manifest).err()
-            };
+            let problem = validate(dir, &manifest).err();
             if manifest.name.trim().is_empty() {
                 manifest.name = id.clone();
             }
@@ -305,7 +262,7 @@ pub(crate) fn inspect(dir: &Path) -> Option<PluginInfo> {
     };
     Some(PluginInfo {
         id,
-        source: PluginSource::Folder(dir.to_path_buf()),
+        dir: dir.to_path_buf(),
         manifest,
         problem,
     })
@@ -339,11 +296,6 @@ fn validate(dir: &Path, manifest: &PluginManifest) -> Result<(), String> {
             manifest.entry
         ));
     }
-    check(manifest, |_| file_inside(dir, entry).is_some())
-}
-
-/// Checks everything but where the entry script is, which `has_entry` tells.
-fn check(manifest: &PluginManifest, has_entry: impl Fn(&str) -> bool) -> Result<(), String> {
     if manifest.name.trim().is_empty() {
         return Err(format!("{MANIFEST_FILE} needs a non-empty \"name\""));
     }
@@ -355,7 +307,7 @@ fn check(manifest: &PluginManifest, has_entry: impl Fn(&str) -> bool) -> Result<
             mp_core::APP_NAME
         ));
     }
-    if !has_entry(&manifest.entry) {
+    if file_inside(dir, entry).is_none() {
         return Err(format!("entry script \"{}\" was not found", manifest.entry));
     }
     let hosts = &manifest.permissions.network;
@@ -442,10 +394,7 @@ mod tests {
         write(dir, ".hidden/plugin.json", r#"{ "name": "Hidden" }"#);
         write(dir, "not-a-folder.json", "{}");
 
-        let plugins: Vec<PluginInfo> = discover(dir)
-            .into_iter()
-            .filter(|plugin| !plugin.is_bundled())
-            .collect();
+        let plugins = discover(dir);
         let summary: Vec<(&str, &str, bool)> = plugins
             .iter()
             .map(|p| (p.id.as_str(), p.manifest.name.as_str(), p.problem.is_some()))
@@ -479,35 +428,9 @@ mod tests {
         let good = plugins.iter().find(|p| p.id == "good").unwrap();
         assert_eq!(good.manifest.entry, "main.lua");
         assert_eq!(good.manifest.api_version, API_VERSION);
-        assert_eq!(good.source, PluginSource::Folder(dir.join("good")));
-    }
-
-    #[test]
-    fn bundled_plugins_are_valid() {
-        let root = tempfile::tempdir().unwrap();
-        let plugins = discover(&root.path().join("nope"));
-        for plugin in &plugins {
-            assert!(plugin.is_bundled());
-            assert_eq!(plugin.problem, None, "{}", plugin.id);
-            assert!(!plugin.manifest.description.is_empty(), "{}", plugin.id);
-        }
-        let first = &plugins[0];
-        assert_eq!(find(root.path(), &first.id).as_ref(), Some(first));
-    }
-
-    #[test]
-    fn folders_cant_take_a_bundled_plugins_id() {
-        let root = tempfile::tempdir().unwrap();
-        let id = bundled::all()[0].id;
-        write(
-            root.path(),
-            &format!("{id}/plugin.json"),
-            r#"{ "name": "Mine" }"#,
-        );
-        write(root.path(), &format!("{id}/main.lua"), "");
-        let mine = inspect(&root.path().join(id)).unwrap();
-        assert!(mine.problem.unwrap().contains("rename the folder"));
-        assert!(find(root.path(), id).unwrap().is_bundled());
+        assert_eq!(good.dir, dir.join("good"));
+        assert_eq!(find(dir, "good").as_ref(), Some(good));
+        assert_eq!(find(dir, "missing"), None);
     }
 
     fn problem_with(json: &str) -> Option<String> {
@@ -519,7 +442,8 @@ mod tests {
 
     #[test]
     fn permissions_name_sites() {
-        let ok = r#"{ "name": "P", "permissions": { "network": ["lrclib.net", "a-b.example.co.uk"], "discord": true } }"#;
+        let ok =
+            r#"{ "name": "P", "permissions": { "network": ["lrclib.net", "a-b.example.co.uk"] } }"#;
         assert_eq!(problem_with(ok), None);
         for host in [
             "https://lrclib.net",
@@ -621,10 +545,9 @@ mod tests {
     }
 
     #[test]
-    fn missing_folder_has_only_bundled_plugins() {
+    fn a_missing_folder_has_no_plugins() {
         let root = tempfile::tempdir().unwrap();
-        let plugins = discover(&root.path().join("nope"));
-        assert_eq!(plugins.len(), bundled::all().len());
+        assert!(discover(&root.path().join("nope")).is_empty());
     }
 
     #[test]

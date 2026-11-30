@@ -240,7 +240,7 @@ fn notifications_reach_the_app() {
         "200 characters and an ellipsis"
     );
     assert_eq!(events.notified("empty title refused"), "true");
-    assert_eq!(events.notified("plugin"), "notes|Notes|2.1|2");
+    assert_eq!(events.notified("plugin"), "notes|Notes|2.1|3");
 }
 
 #[test]
@@ -559,7 +559,6 @@ fn broken_plugins_report_their_problem() {
 
     let problems: Vec<(String, bool)> = discover(&dirs.plugins())
         .into_iter()
-        .filter(|info| !info.is_bundled())
         .map(|info| (info.id, info.problem.is_some()))
         .collect();
     assert_eq!(

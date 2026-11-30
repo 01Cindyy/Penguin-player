@@ -18,6 +18,7 @@ self_named_module_files = "warn"
 mp-core = { path = "crates/core" }
 mp-audio = { path = "crates/audio" }
 mp-library = { path = "crates/library" }
+mp-online = { path = "crates/online" }
 mp-plugins = { path = "crates/plugins" }
 mp-theme = { path = "crates/theme" }
 

@@ -1,9 +1,8 @@
-//! The Plugins page: the plugins shipped with the app and the user's own, each with a
-//! switch, its last error and its settings; where lyrics that plugins find are kept;
-//! and where to learn to write plugins.
+//! The Plugins page: the user's plugins, each with a switch, its last error and its
+//! settings, and where to learn to write plugins.
 //!
-//! Switching on a plugin that wants to go online or use Discord first asks the user,
-//! naming the sites it may reach.
+//! Switching on a plugin that wants to go online first asks the user, naming the sites
+//! it may reach.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -28,9 +27,7 @@ pub(super) fn page(ctx: &Rc<AppContext>) -> adw::PreferencesPage {
         .title("Plugins")
         .icon_name(icons::PLUGINS)
         .build();
-    page.add(&plugins.included);
     page.add(&plugins.installed);
-    page.add(&lyrics_group(ctx));
     page.add(&guide_group());
     keep_alive(&page, plugins);
     page
@@ -39,7 +36,6 @@ pub(super) fn page(ctx: &Rc<AppContext>) -> adw::PreferencesPage {
 /// A plugin's row and the parts that follow the plugin service.
 struct PluginRow {
     id: String,
-    bundled: bool,
     row: adw::ActionRow,
     switch: gtk::Switch,
     error_button: gtk::MenuButton,
@@ -49,9 +45,6 @@ struct PluginRow {
 /// The page's state, owned by the page (see [`keep_alive`]).
 struct Plugins {
     ctx: Rc<AppContext>,
-    /// The plugins shipped with the app.
-    included: adw::PreferencesGroup,
-    /// The user's own plugins.
     installed: adw::PreferencesGroup,
     open_folder: gtk::Button,
     reload: gtk::Button,
@@ -67,13 +60,6 @@ impl Plugins {
         let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         actions.append(&open_folder);
         actions.append(&reload);
-        let included = adw::PreferencesGroup::builder()
-            .title("Included Plugins")
-            .description(format!(
-                "Made for {}. Like any plugin, they stay off until you switch them on.",
-                mp_core::APP_NAME
-            ))
-            .build();
         let installed = adw::PreferencesGroup::builder()
             .title("Your Plugins")
             .description(
@@ -89,7 +75,6 @@ impl Plugins {
             .build();
         Self {
             ctx: ctx.clone(),
-            included,
             installed,
             open_folder,
             reload,
@@ -125,7 +110,7 @@ impl Plugins {
     /// Lists the plugins again.
     fn rebuild(&self) {
         for old in self.rows.take() {
-            self.group(old.bundled).remove(&old.row);
+            self.installed.remove(&old.row);
         }
         if self.empty_row.parent().is_some() {
             self.installed.remove(&self.empty_row);
@@ -137,24 +122,14 @@ impl Plugins {
             .iter()
             .map(|info| plugin_row(&self.ctx, info))
             .collect();
-        if !rows.iter().any(|row| !row.bundled) {
+        if rows.is_empty() {
             self.installed.add(&self.empty_row);
         }
-        self.included
-            .set_visible(rows.iter().any(|row| row.bundled));
         for row in &rows {
-            self.group(row.bundled).add(&row.row);
+            self.installed.add(&row.row);
         }
         self.rows.replace(rows);
         self.update_states();
-    }
-
-    fn group(&self, bundled: bool) -> &adw::PreferencesGroup {
-        if bundled {
-            &self.included
-        } else {
-            &self.installed
-        }
     }
 
     /// Brings switches and errors up to date with the plugin service.
@@ -206,7 +181,6 @@ fn plugin_row(ctx: &Rc<AppContext>, info: &PluginInfo) -> PluginRow {
     row.add_suffix(&switch);
     row.set_activatable_widget(Some(&switch));
 
-    let bundled = info.is_bundled();
     let id = info.id.clone();
     let info = info.clone();
     switch.connect_state_set(glib::clone!(
@@ -227,7 +201,6 @@ fn plugin_row(ctx: &Rc<AppContext>, info: &PluginInfo) -> PluginRow {
     ));
     PluginRow {
         id,
-        bundled,
         row,
         switch,
         error_button,
@@ -238,8 +211,7 @@ fn plugin_row(ctx: &Rc<AppContext>, info: &PluginInfo) -> PluginRow {
 /// The description, what the plugin reaches beyond the app, and who made which version.
 fn subtitle(info: &PluginInfo) -> String {
     let manifest = &info.manifest;
-    let author = (!info.is_bundled() && !manifest.author.is_empty())
-        .then(|| format!("by {}", manifest.author));
+    let author = (!manifest.author.is_empty()).then(|| format!("by {}", manifest.author));
     let version = (!manifest.version.is_empty()).then(|| format!("Version {}", manifest.version));
     let byline: Vec<String> = [version, author].into_iter().flatten().collect();
     let access = access_summary(&manifest.permissions);
@@ -255,9 +227,6 @@ fn access_summary(permissions: &PluginPermissions) -> String {
     let mut parts = Vec::new();
     if !permissions.network.is_empty() {
         parts.push(format!("Connects to {}", list(&permissions.network)));
-    }
-    if permissions.discord {
-        parts.push("Uses Discord".to_owned());
     }
     parts.join(" · ")
 }
@@ -281,13 +250,6 @@ fn ask_to_allow(ctx: &Rc<AppContext>, info: &PluginInfo, switch: &gtk::Switch) {
             "It will connect to {}, and can send information about your music there.",
             list(&permissions.network)
         ));
-    }
-    if permissions.discord {
-        paragraphs.push(
-            "It will show what you’re listening to on your Discord profile while Discord \
-             is open."
-                .to_owned(),
-        );
     }
     if !manifest.privacy.trim().is_empty() {
         paragraphs.push(manifest.privacy.trim().to_owned());
@@ -325,25 +287,12 @@ fn ask_to_allow(ctx: &Rc<AppContext>, info: &PluginInfo, switch: &gtk::Switch) {
 
 /// Opens the plugin's settings over the plugins page.
 fn settings_button(ctx: &Rc<AppContext>, info: &PluginInfo) -> gtk::Button {
-    let button = crate::ui::icon_button(
-        icons::PREFERENCES,
-        &format!("{} Settings", info.manifest.name),
-        &["flat"],
-    );
+    let tooltip = format!("{} Settings", info.manifest.name);
+    let ctx = Rc::downgrade(ctx);
     let info = info.clone();
-    button.connect_clicked(glib::clone!(
-        #[weak]
-        ctx,
-        move |button| {
-            let dialog = button
-                .ancestor(adw::PreferencesDialog::static_type())
-                .and_downcast::<adw::PreferencesDialog>();
-            if let Some(dialog) = dialog {
-                dialog.push_subpage(&settings_page(&ctx, &info));
-            }
-        }
-    ));
-    button
+    super::subpage_button(&tooltip, move || {
+        ctx.upgrade().map(|ctx| settings_page(&ctx, &info))
+    })
 }
 
 fn settings_page(ctx: &Rc<AppContext>, info: &PluginInfo) -> adw::NavigationPage {
@@ -354,45 +303,16 @@ fn settings_page(ctx: &Rc<AppContext>, info: &PluginInfo) -> adw::NavigationPage
     for spec in &manifest.settings {
         settings.add(&setting_row(ctx, &info.id, spec));
     }
-    let page = adw::PreferencesPage::new();
-    page.add(&settings);
-    if !manifest.permissions.is_empty() {
-        page.add(&access_group(info));
+    let mut groups = vec![settings];
+    let hosts = &manifest.permissions.network;
+    if !hosts.is_empty() {
+        let places: Vec<(&str, &str)> = hosts
+            .iter()
+            .map(|host| (host.as_str(), super::SITE_ACCESS))
+            .collect();
+        groups.push(super::access_group(&manifest.privacy, &places));
     }
-    let toolbar = adw::ToolbarView::new();
-    toolbar.add_top_bar(&adw::HeaderBar::new());
-    toolbar.set_content(Some(&page));
-    adw::NavigationPage::builder()
-        .title(&manifest.name)
-        .child(&toolbar)
-        .build()
-}
-
-/// What the plugin may reach beyond the app, and what it says it sends there.
-fn access_group(info: &PluginInfo) -> adw::PreferencesGroup {
-    let manifest = &info.manifest;
-    let group = adw::PreferencesGroup::builder()
-        .title("Access")
-        .description(&manifest.privacy)
-        .build();
-    for host in &manifest.permissions.network {
-        group.add(
-            &adw::ActionRow::builder()
-                .title(host)
-                .subtitle("Can receive information about your music")
-                .use_markup(false)
-                .build(),
-        );
-    }
-    if manifest.permissions.discord {
-        group.add(
-            &adw::ActionRow::builder()
-                .title("Discord")
-                .subtitle("Can show what you’re listening to on your profile")
-                .build(),
-        );
-    }
-    group
+    super::subpage(&manifest.name, &groups)
 }
 
 /// A row for one of a plugin's settings, saving every change. Values equal to the
@@ -462,29 +382,6 @@ fn decimals(step: f64) -> u32 {
     (0..3)
         .find(|places| (step * 10f64.powi(*places as i32)).fract().abs() < 1e-9)
         .unwrap_or(3)
-}
-
-/// Where lyrics that plugins find are kept.
-fn lyrics_group(ctx: &Rc<AppContext>) -> adw::PreferencesGroup {
-    let save = adw::SwitchRow::builder()
-        .title("Save Next to Songs")
-        .subtitle(
-            "Keep lyrics that plugins find as .lrc files beside the songs, where other \
-             players can use them too. Otherwise, or where a song has one already, \
-             they’re kept in the app’s cache.",
-        )
-        .active(ctx.settings().save_found_lyrics)
-        .build();
-    save.connect_active_notify(glib::clone!(
-        #[weak]
-        ctx,
-        move |row| ctx.update_settings(|settings| settings.save_found_lyrics = row.is_active())
-    ));
-    let group = adw::PreferencesGroup::builder()
-        .title("Lyrics From Plugins")
-        .build();
-    group.add(&save);
-    group
 }
 
 /// A small "Error" button whose popover shows a plugin's last error in full.

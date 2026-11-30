@@ -31,9 +31,10 @@ A native music player written in Rust, for playing music files offline. It's for
 - **Themes**: seventeen built in, plus your own and a Pywal theme that follows your
   wallpaper (see [pywal16](https://github.com/eylles/pywal16) for details); with extra
   options for corners, the visualiser and a translucent window.
-- **Plugins** in Lua, sandboxed. Two come with the app: Online Lyrics, which finds lyrics
-  on [LRCLIB](https://lrclib.net), and Discord Status, which shows what you're playing on
-  your Discord profile.
+- **Online Lyrics and Discord Status**: lyrics from [LRCLIB](https://lrclib.net) for songs
+  without their own, and what you're playing on your Discord profile. Both stay off until
+  you switch them on.
+- **Plugins** in Lua, sandboxed.
 - **Desktop integration**: media keys and the desktop's media controls (MPRIS on Linux,
   the media overlay on Windows).
 - **Adaptive layout**, from wide windows down to phone-sized ones.
@@ -170,10 +171,10 @@ place, so for now delete them yourself if you want them gone.
 
 ## Privacy
 
-Penguin Player doesn't go online by default. The only exceptions are plugins you switch on
-yourself, and only to the sites they ask for and you allow. With Online Lyrics, the
-title, artist and album of a song are sent to LRCLIB when you open its lyrics; with
-Discord Status, what you're playing goes to the Discord app on your computer.
+Penguin Player doesn't go online by default. The only exceptions are what you switch on
+yourself. With Online Lyrics, the title, artist and album of a song are sent to LRCLIB
+when you open its lyrics; with Discord Status, what you're playing goes to the Discord
+app on your computer; and plugins go only to the sites they ask for and you allow.
 
 ## Building from source
 
