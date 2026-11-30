@@ -142,6 +142,7 @@ mod tests {
         Ok(HttpResponse {
             status: 200,
             body: body.as_bytes().to_vec(),
+            retry_after: None,
         })
     }
 
@@ -312,6 +313,7 @@ mod tests {
             Ok(HttpResponse {
                 status: 503,
                 body: Vec::new(),
+                retry_after: None,
             }),
         ] {
             let test = Test::new(move |_| answer.clone());

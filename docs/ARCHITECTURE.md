@@ -14,9 +14,10 @@ crates/
                              Also the visualiser's audio tap (Scope) and analysis (Spectrum).
   library/   mp-library      Folder scanning (lofty tags), SQLite storage, playlists, favourites, folder watching.
                              Finding a song's lyrics (its tags or an .lrc file beside it).
-  online/    mp-online       Online Lyrics (searching LRCLIB) and Discord Status (Rich Presence
-                             through the Discord app's local socket), both off until switched on,
-                             and the HTTPS client plugins' web requests go through too.
+  online/    mp-online       Online Lyrics (searching LRCLIB), Discord Status (Rich Presence
+                             through the Discord app's local socket) and ListenBrainz (sending
+                             listens), all off until switched on, and the HTTPS client plugins'
+                             web requests go through too.
   plugins/   mp-plugins      Sandboxed Lua plugin host (one thread, one Lua state per plugin), and
                              the web access the user may allow plugins.
   theme/     mp-theme        theme.json (+ optional style.css) → GTK CSS. Built-in and pywal themes.
@@ -48,6 +49,7 @@ its web client), so each can be tested and reused on its own.
 | Plugin web requests (one each) | `mp-plugins` (`http`), through `mp_online::WebClient` | the plugin host's inbox |
 | Online Lyrics searches | `app` (`services::lyrics`) on GIO's blocking pool, with `mp_online::OnlineLyrics` | `gio::spawn_blocking` futures |
 | Discord connection (once Discord Status shows something) | `mp-online` (`discord`) | — (fed by `services::discord`) |
+| ListenBrainz sending (once switched on with an account) | `mp-online` (`listenbrainz`) | `async_channel::Receiver<listenbrainz::Status>` |
 | Media controls (MPRIS) | `souvlaki` | callback → `async_channel` |
 
 The UI consumes every channel with `glib::spawn_future_local`, so all UI state is only
@@ -190,10 +192,26 @@ Online Lyrics searches LRCLIB by title and artist, then by a shorter title ("Son
 the song's, preferring timed lyrics and the same album. Songs it finds nothing for are
 kept in `lyrics-not-found.json` and searched for again after a month.
 
-Online Lyrics and Discord Status are switched on, and set, in the Online group on the
-General page (`Settings::online_lyrics` and `Settings::discord_status`). Up to 1.3 they
-were plugins included with the app; `Settings::load` carries their switches and settings
-over and frees their plugin ids.
+Online Lyrics, Discord Status and ListenBrainz are switched on, and set, in the Online
+group on the General page (`Settings::online_lyrics`, `discord_status` and
+`listenbrainz`). Up to 1.3 the first two were plugins included with the app;
+`Settings::load` carries their switches and settings over and frees their plugin ids.
+
+ListenBrainz needs an account: the user pastes the token from their ListenBrainz
+settings, which is checked with the server (`validate-token`) and kept in the settings
+with the account's name. Another server that works like ListenBrainz (Maloja, Koito) can
+be named by its API address, HTTPS only. `ListenBrainzService` follows plays on the main
+thread: the player's `track-started` signal (which, unlike `TrackChanged`, also fires
+when the same song plays again) starts one, and `StateChanged` pauses and resumes it.
+`listenbrainz::Plays` decides when a play counts: songs of 30 seconds or more, once half
+of the song or four minutes has played, counting only time spent playing; its listen is
+dated when it began playing. Songs need an artist and a title, and songs opened from
+outside the library count too. "Playing now" goes as each counted song starts playing.
+The sending thread (`listenbrainz::ListenBrainz`) makes at most one request a second.
+Listens wait in `listenbrainz-queue.json` until sent, in batches of up to 1000 when
+several wait; it tries again after 30 s, doubling up to 15 minutes, or as long as a busy
+server asks. A refused token stops sending until the user connects again; a refused
+batch is sent one by one to find and drop the refused listen.
 
 Plugins ask for `permissions` (sites for `mp.http`) in
 `plugin.json`; the Plugins page asks the user before switching such a plugin on and
@@ -240,6 +258,8 @@ crates/app/
       lyrics.rs             LyricsService: lyrics found online, by Online Lyrics and
                             plugins together.
       discord.rs            DiscordStatus: the playing song on Discord, from player events.
+      listenbrainz.rs       ListenBrainzService: follows plays and hands listens to the
+                            sending thread; checks tokens.
       media_controls.rs     MPRIS / Windows media overlay (cfg-gated, isolated).
       waveforms.rs          The playing song's waveform for the Waveform Seek Bar: from the
                             cache, or measured in the background the first time it plays.
@@ -251,8 +271,9 @@ crates/app/
       navigation.rs         Route (names a page) and Navigator (builds and shows it).
       sidebar.rs, player_bar.rs, queue_panel.rs, folder_banner.rs, onboarding.rs
       preferences/          The dialog: General, Appearance, Plugins pages (the Online group
-                            and its settings pages in online.rs; plugin settings pages and
-                            permission prompts in plugins.rs).
+                            and its settings pages in online.rs, ListenBrainz's in
+                            listenbrainz.rs; plugin settings pages and permission prompts in
+                            plugins.rs).
       dialogs.rs            Shared dialogs: clear library, choose folder, playlists, and
                             images for playlists and Favourites.
       context_menu.rs       Right-click, long press and Menu key, the same everywhere.
@@ -465,6 +486,7 @@ under `<dir>` with `PENGUIN_PLAYER_HOME=<dir>`):
 | `<data>/session.json` | | The queue and the place in it when the app quit (`mp_core::Session`) |
 | `<data>/playlist-images/` | | Images the user chose for playlists and Favourites |
 | `<data>/plugin-data/` | | Plugin storage |
+| `<data>/listenbrainz-queue.json` | | Listens waiting to be sent to ListenBrainz |
 | `<cache>/covers/`, `<cache>/thumbnails/` | `~/.cache/penguin-player/` | Extracted and downscaled cover art |
 | `<cache>/opened-covers/` | | Covers of songs opened from outside the library, emptied when the app quits |
 | `<cache>/lyrics/` | | Lyrics found online, named after the song's path (`mp_core::files::song_cache_key`) |

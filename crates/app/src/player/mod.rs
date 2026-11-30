@@ -386,6 +386,17 @@ impl Player {
         )
     }
 
+    /// Called whenever the current track starts from its beginning: when it's opened,
+    /// including after the one before ends, and when the same track plays again, which
+    /// changes nothing else (as with Repeat One).
+    pub fn connect_track_started<F: Fn(&Self) + 'static>(&self, f: F) -> glib::SignalHandlerId {
+        self.connect_closure(
+            "track-started",
+            false,
+            glib::closure_local!(move |player: &Self| f(player)),
+        )
+    }
+
     /// Called with a user-facing message when a track can't be played.
     pub fn connect_playback_error<F: Fn(&Self, &str) + 'static>(
         &self,

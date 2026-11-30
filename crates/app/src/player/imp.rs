@@ -100,6 +100,7 @@ impl ObjectImpl for Player {
         SIGNALS.get_or_init(|| {
             vec![
                 Signal::builder("queue-changed").build(),
+                Signal::builder("track-started").build(),
                 Signal::builder("playback-error")
                     .param_types([String::static_type()])
                     .build(),

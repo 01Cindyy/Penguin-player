@@ -2,6 +2,7 @@
 
 mod appearance;
 mod general;
+mod listenbrainz;
 mod online;
 mod plugins;
 

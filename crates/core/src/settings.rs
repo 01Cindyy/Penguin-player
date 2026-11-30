@@ -233,6 +233,45 @@ pub enum DiscordStatusText {
     Title,
 }
 
+/// ListenBrainz: the songs the user listens to, added to their ListenBrainz profile or
+/// to a server that works like ListenBrainz.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListenBrainzSettings {
+    pub enabled: bool,
+    /// The user's token, from their ListenBrainz settings. Empty until they connect.
+    pub token: String,
+    /// The account's name, as the server gave it when connecting.
+    pub user_name: String,
+    /// The API address of a server that works like ListenBrainz, such as a self-hosted
+    /// one; empty for ListenBrainz itself.
+    pub server: String,
+}
+
+impl ListenBrainzSettings {
+    /// ListenBrainz' own API.
+    pub const DEFAULT_SERVER: &str = "https://api.listenbrainz.org";
+
+    /// The API address listens go to.
+    pub fn server_url(&self) -> &str {
+        Self::url_of(&self.server)
+    }
+
+    /// The API address `server`, as the user typed it, names: ListenBrainz' own for
+    /// none.
+    pub fn url_of(server: &str) -> &str {
+        match server.trim().trim_end_matches('/') {
+            "" => Self::DEFAULT_SERVER,
+            server => server,
+        }
+    }
+
+    /// Whether listens are sent: switched on, with an account connected.
+    pub fn is_active(&self) -> bool {
+        self.enabled && !self.token.is_empty()
+    }
+}
+
 /// Up to 1.3, Online Lyrics and Discord Status were plugins included with the app, by
 /// these ids.
 const ONLINE_LYRICS_PLUGIN: &str = "online-lyrics";
@@ -280,6 +319,7 @@ pub struct Settings {
     pub plugin_settings: BTreeMap<String, serde_json::Map<String, serde_json::Value>>,
     pub online_lyrics: OnlineLyricsSettings,
     pub discord_status: DiscordStatusSettings,
+    pub listenbrainz: ListenBrainzSettings,
     /// Save lyrics found online as `.lrc` files beside the songs, rather than only in
     /// the cache.
     pub save_found_lyrics: bool,
@@ -312,6 +352,7 @@ impl Default for Settings {
             plugin_settings: BTreeMap::new(),
             online_lyrics: OnlineLyricsSettings::default(),
             discord_status: DiscordStatusSettings::default(),
+            listenbrainz: ListenBrainzSettings::default(),
             save_found_lyrics: false,
             low_memory: false,
             window: WindowState::default(),
@@ -612,6 +653,23 @@ mod tests {
         let loaded = Settings::load(&path);
         assert_eq!(loaded, mine);
         assert!(!loaded.online_lyrics.enabled);
+    }
+
+    #[test]
+    fn listens_go_to_listenbrainz_unless_another_server_is_named() {
+        let mut settings = ListenBrainzSettings {
+            enabled: true,
+            ..ListenBrainzSettings::default()
+        };
+        assert!(!settings.is_active(), "no account");
+        settings.token = "token".into();
+        assert!(settings.is_active());
+        assert_eq!(settings.server_url(), "https://api.listenbrainz.org");
+        settings.server = " https://music.example.com/apis/listenbrainz/ ".into();
+        assert_eq!(
+            settings.server_url(),
+            "https://music.example.com/apis/listenbrainz"
+        );
     }
 
     #[test]

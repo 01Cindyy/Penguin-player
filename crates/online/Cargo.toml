@@ -1,6 +1,6 @@
 [package]
 name = "mp-online"
-description = "Online Lyrics and Discord Status, and web requests for them and for plugins"
+description = "Online Lyrics, Discord Status and ListenBrainz, and web requests for them and for plugins"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 mp-core.workspace = true
+async-channel.workspace = true
 log.workspace = true
 serde_json.workspace = true
 ureq = "3"

@@ -383,4 +383,8 @@ impl Player {
     pub(super) fn emit_queue_changed(&self) {
         self.emit_by_name::<()>("queue-changed", &[]);
     }
+
+    pub(super) fn emit_track_started(&self) {
+        self.emit_by_name::<()>("track-started", &[]);
+    }
 }

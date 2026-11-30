@@ -107,6 +107,7 @@ pub fn ok(body: &str) -> Result<HttpResponse, String> {
     Ok(HttpResponse {
         status: 200,
         body: body.as_bytes().to_vec(),
+        retry_after: None,
     })
 }
 

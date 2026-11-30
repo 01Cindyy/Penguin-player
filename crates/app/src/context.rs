@@ -20,6 +20,7 @@ use crate::services::blur::WindowBlur;
 use crate::services::covers::CoverCache;
 use crate::services::discord::DiscordStatus;
 use crate::services::library::LibraryService;
+use crate::services::listenbrainz::ListenBrainzService;
 use crate::services::lyrics::LyricsService;
 use crate::services::plugins::PluginService;
 use crate::services::theme::ThemeManager;
@@ -46,6 +47,7 @@ pub struct AppContext {
     /// Lyrics found online, by Online Lyrics and plugins.
     pub lyrics: LyricsService,
     pub discord: DiscordStatus,
+    pub listenbrainz: ListenBrainzService,
     /// Moves the content pane between pages.
     pub navigator: Navigator,
     /// Settings that change what several widgets show; widgets bind to it.
@@ -85,8 +87,9 @@ impl AppContext {
             app: app.clone(),
             covers: CoverCache::new(&paths),
             plugins: PluginService::new(&paths, web.clone()),
-            lyrics: LyricsService::new(&paths, web),
+            lyrics: LyricsService::new(&paths, web.clone()),
             discord: DiscordStatus::new(),
+            listenbrainz: ListenBrainzService::new(&paths, web),
             library_service: LibraryService::new(),
             navigator: Navigator::new(weak.clone()),
             display: DisplayOptions::new(&settings),
@@ -135,6 +138,7 @@ impl AppContext {
         self.plugins.start(self);
         self.lyrics.start(self);
         self.discord.start(self);
+        self.listenbrainz.start(self);
         crate::services::media_controls::start(self);
     }
 

@@ -19,7 +19,7 @@ pub mod settings;
 mod stored_path;
 pub mod util;
 
-pub use app_info::{APP_DIR_NAME, APP_ID, APP_NAME, APP_WEBSITE, VERSION};
+pub use app_info::{APP_DIR_NAME, APP_ID, APP_NAME, APP_WEBSITE, USER_AGENT_NAME, VERSION};
 pub use collection::{Album, AlbumKey, Artist};
 pub use events::{PlaybackState, PlayerCommand, PlayerEvent};
 pub use format::AudioFormat;
@@ -35,6 +35,6 @@ pub use search::SearchQuery;
 pub use session::Session;
 pub use settings::{
     ColorSchemePreference, CornerStyle, DiscordStatusSettings, DiscordStatusText,
-    NowPlayingSidebar, OnlineLyricsSettings, PluginPermissions, PreferOnlineLyrics, Settings,
-    Transparency,
+    ListenBrainzSettings, NowPlayingSidebar, OnlineLyricsSettings, PluginPermissions,
+    PreferOnlineLyrics, Settings, Transparency,
 };

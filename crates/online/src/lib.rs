@@ -1,6 +1,7 @@
 //! What the app does online, each only once the user switches it on in Preferences:
-//! Online Lyrics, which finds lyrics on LRCLIB, and Discord Status, which shows the
-//! playing song on the user's Discord profile. Also the web client plugins' `mp.http`
+//! Online Lyrics, which finds lyrics on LRCLIB; Discord Status, which shows the playing
+//! song on the user's Discord profile; and ListenBrainz, which adds the songs the user
+//! listens to to their ListenBrainz profile. Also the web client plugins' `mp.http`
 //! uses.
 //!
 //! Module overview:
@@ -8,9 +9,11 @@
 //! - `lyrics`: Online Lyrics' searches, and the songs it found nothing for.
 //! - `discord`: the connection to the Discord app on this computer, and what Discord
 //!   Status shows there.
+//! - `listenbrainz`: which plays count as listens, and sending them.
 
 mod discord;
 mod http;
+pub mod listenbrainz;
 mod lyrics;
 
 pub use discord::{Activity, DiscordConfig, DiscordPresence, StatusDisplay, status_activity};

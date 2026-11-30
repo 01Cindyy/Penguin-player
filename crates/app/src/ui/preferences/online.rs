@@ -1,5 +1,6 @@
-//! The Online group on the General page: Online Lyrics and Discord Status, each with a
-//! switch and its settings on a page of its own. Both stay off until switched on.
+//! The Online group on the General page: Online Lyrics, Discord Status and ListenBrainz
+//! (in `listenbrainz.rs`), each with a switch and its settings on a page of its own. All
+//! stay off until switched on.
 
 use std::rc::Rc;
 
@@ -44,32 +45,35 @@ pub(super) fn group(ctx: &Rc<AppContext>) -> adw::PreferencesGroup {
         .description("These stay off until you switch them on.")
         .build();
     let weak = Rc::downgrade(ctx);
-    group.add(&feature_row(
+    let (lyrics, _) = feature_row(
         LYRICS,
         &format!("{LYRICS_DESCRIPTION}\nConnects to {LYRICS_SITE}"),
         ctx.settings().online_lyrics.enabled,
         lyrics_setting(ctx, |settings, on| settings.enabled = on),
         move || weak.upgrade().map(|ctx| lyrics_page(&ctx)),
-    ));
+    );
+    group.add(&lyrics);
     let weak = Rc::downgrade(ctx);
-    group.add(&feature_row(
+    let (discord, _) = feature_row(
         DISCORD,
         &format!("{DISCORD_DESCRIPTION}\nUses Discord"),
         ctx.settings().discord_status.enabled,
         discord_setting(ctx, |settings, on| settings.enabled = on),
         move || weak.upgrade().map(|ctx| discord_page(&ctx)),
-    ));
+    );
+    group.add(&discord);
+    group.add(&super::listenbrainz::row(ctx));
     group
 }
 
 /// A row with a switch, and a button that opens the page `settings` makes.
-fn feature_row(
+pub(super) fn feature_row(
     title: &str,
     subtitle: &str,
     active: bool,
     switched: impl Fn(bool) + 'static,
     settings: impl Fn() -> Option<adw::NavigationPage> + 'static,
-) -> adw::ActionRow {
+) -> (adw::ActionRow, gtk::Switch) {
     let row = adw::ActionRow::builder()
         .title(title)
         .subtitle(subtitle)
@@ -86,7 +90,7 @@ fn feature_row(
     ));
     row.add_suffix(&switch);
     row.set_activatable_widget(Some(&switch));
-    row
+    (row, switch)
 }
 
 fn lyrics_page(ctx: &Rc<AppContext>) -> adw::NavigationPage {

@@ -63,6 +63,7 @@ impl Player {
         let fallback = object.track().duration_ms;
         self.set_duration(duration.map_or(fallback, |d| d.as_millis() as u64));
         self.set_position(0);
+        self.emit_track_started();
         self.sync_next();
         if queue_moved {
             self.emit_queue_changed();

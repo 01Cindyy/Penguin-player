@@ -23,7 +23,7 @@
       <li>A queue and playlists you can reorder by dragging</li>
       <li>Timed lyrics from your files, and a visualiser in your theme's colour</li>
       <li>Seventeen themes, or your own, and appearance options for any of them</li>
-      <li>Lyrics from LRCLIB and your music on Discord, once you switch them on</li>
+      <li>Lyrics from LRCLIB, your music on Discord, and your listens on ListenBrainz, once you switch them on</li>
       <li>Sandboxed Lua plugins</li>
       <li>Media keys and the desktop's media controls</li>
     </ul>

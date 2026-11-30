@@ -24,6 +24,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Where the app is developed. Web requests name it, so sites know who asks.
 pub const APP_WEBSITE: &str = "https://github.com/01Cindyy/Penguin-player";
 
+/// The app's name in web requests' user agent, which is one word followed by the version
+/// and where to reach the developers: `PenguinPlayer/1.3.0 ( https://… )`, as
+/// ListenBrainz asks.
+pub const USER_AGENT_NAME: &str = "PenguinPlayer";
+
 /// The app's application in Discord's developer portal. Discord Status shows its name
 /// ("Listening to Penguin Player") and the app's icon uploaded to it (`penguin`). An
 /// empty id leaves Discord out.

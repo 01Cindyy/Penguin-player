@@ -45,6 +45,7 @@ fn web_requests_go_only_to_allowed_sites() {
             Ok(HttpResponse {
                 status: 404,
                 body: b"nothing here".to_vec(),
+                retry_after: None,
             })
         }
     });

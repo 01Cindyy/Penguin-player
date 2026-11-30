@@ -120,6 +120,12 @@ impl AppPaths {
         self.cache_dir.join("lyrics-not-found.json")
     }
 
+    /// Listens waiting to be sent to ListenBrainz, such as while offline. Not in the
+    /// cache, as they can't be made again.
+    pub fn listenbrainz_queue_file(&self) -> PathBuf {
+        self.data_dir.join("listenbrainz-queue.json")
+    }
+
     /// What the Waveform Seek Bar shows, kept so each song is only measured once.
     pub fn waveforms_dir(&self) -> PathBuf {
         self.cache_dir.join("waveforms")

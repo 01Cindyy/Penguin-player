@@ -31,9 +31,10 @@ A native music player written in Rust, for playing music files offline. It's for
 - **Themes**: seventeen built in, plus your own and a Pywal theme that follows your
   wallpaper (see [pywal16](https://github.com/eylles/pywal16) for details); with extra
   options for corners, the visualiser and a translucent window.
-- **Online Lyrics and Discord Status**: lyrics from [LRCLIB](https://lrclib.net) for songs
-  without their own, and what you're playing on your Discord profile. Both stay off until
-  you switch them on.
+- **Online Lyrics, Discord Status and ListenBrainz**: lyrics from
+  [LRCLIB](https://lrclib.net) for songs without their own, what you're playing on your
+  Discord profile, and the songs you listen to on your [ListenBrainz](https://listenbrainz.org)
+  profile (or your own Maloja or Koito server). All stay off until you switch them on.
 - **Plugins** in Lua, sandboxed.
 - **Desktop integration**: media keys and the desktop's media controls (MPRIS on Linux,
   the media overlay on Windows).
@@ -174,7 +175,10 @@ place, so for now delete them yourself if you want them gone.
 Penguin Player doesn't go online by default. The only exceptions are what you switch on
 yourself. With Online Lyrics, the title, artist and album of a song are sent to LRCLIB
 when you open its lyrics; with Discord Status, what you're playing goes to the Discord
-app on your computer; and plugins go only to the sites they ask for and you allow.
+app on your computer; with ListenBrainz, the title, artist, album, length and track
+number of each song you listen to, and when, go to ListenBrainz, which shows them
+publicly (or to the server you choose); and plugins go only to the sites they ask for
+and you allow.
 
 ## Building from source
 

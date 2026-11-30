@@ -289,6 +289,32 @@ fn repeat_one_failure_moves_on() {
 }
 
 #[test]
+fn every_start_of_a_track_is_announced_even_the_same_one_again() {
+    let settings = Settings {
+        repeat: RepeatMode::One,
+        ..Settings::default()
+    };
+    let h = Harness::with_settings(2, settings);
+    let started = Rc::new(Cell::new(0));
+    let counter = started.clone();
+    h.player
+        .connect_track_started(move |_| counter.set(counter.get() + 1));
+    h.player.play_tracks(Harness::ids(&[1, 2]), 0);
+    h.started(1, false);
+    h.events.borrow_mut().clear();
+    h.started(1, true);
+    assert_eq!(started.get(), 2);
+    assert_eq!(h.current(), Some(1));
+    assert!(
+        !h.events
+            .borrow()
+            .iter()
+            .any(|event| matches!(event, PlayerEvent::TrackChanged(_))),
+        "the same track again isn't a change of track"
+    );
+}
+
+#[test]
 fn previous_restarts_after_three_seconds() {
     let h = Harness::new(3);
     h.player.play_tracks(Harness::ids(&[1, 2, 3]), 1);
