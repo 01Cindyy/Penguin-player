@@ -1,0 +1,27 @@
+/* Bamboo: every format on the Formats page in one of the palette's own colours,
+ * lightened or darkened only where it would not show against the theme's surfaces. */
+
+@media (prefers-color-scheme: dark) {
+  :root { --mp-codec-tile-fg-color: #232923; }
+  .mp-codec-flac { --mp-codec-color: #88c1e9; }
+  .mp-codec-alac { --mp-codec-color: #de6bdb; }
+  .mp-codec-wav { --mp-codec-color: #ceba49; }
+  .mp-codec-aiff { --mp-codec-color: #68baae; }
+  .mp-codec-mp3 { --mp-codec-color: #ef9946; }
+  .mp-codec-aac { --mp-codec-color: #81af58; }
+  .mp-codec-opus { --mp-codec-color: #a09af8; }
+  .mp-codec-vorbis { --mp-codec-color: #e07870; }
+  .mp-codec-unknown { --mp-codec-color: #818781; }
+}
+
+@media (prefers-color-scheme: light) {
+  .mp-codec-flac { --mp-codec-color: #1745d5; }
+  .mp-codec-alac { --mp-codec-color: #c810d0; }
+  .mp-codec-wav { --mp-codec-color: #a77b00; }
+  .mp-codec-aiff { --mp-codec-color: #188a9e; }
+  .mp-codec-mp3 { --mp-codec-color: #df5926; }
+  .mp-codec-aac { --mp-codec-color: #27850b; }
+  .mp-codec-opus { --mp-codec-color: #8a4adf; }
+  .mp-codec-vorbis { --mp-codec-color: #c72a3c; }
+  .mp-codec-unknown { --mp-codec-color: #838781; }
+}

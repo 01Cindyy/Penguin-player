@@ -28,7 +28,7 @@ A native music player written in Rust, for playing music files offline. It's for
 - **Playlists** that keep track of songs whose files went missing, shown with their songs'
   covers or an image of your own.
 - **Visualiser**: in your theme's colour. Or use the song's waveform as the seek bar.
-- **Themes**: seventeen built in, plus your own and a Pywal theme that follows your
+- **Themes**: twenty-one built in, plus your own and a Pywal theme that follows your
   wallpaper (see [pywal16](https://github.com/eylles/pywal16) for details); with extra
   options for corners, the visualiser and a translucent window.
 - **Online Lyrics, Discord Status and ListenBrainz**: lyrics from

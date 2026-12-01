@@ -1,0 +1,13 @@
+/* Noctis Obscuro: every format on the Formats page in one of the palette's own colours,
+ * lightened or darkened only where it would not show against the theme's surfaces. */
+
+:root { --mp-codec-tile-fg-color: #031417; }
+.mp-codec-flac { --mp-codec-color: #49ace9; }
+.mp-codec-alac { --mp-codec-color: #df769b; }
+.mp-codec-wav { --mp-codec-color: #e4b781; }
+.mp-codec-aiff { --mp-codec-color: #49d6e9; }
+.mp-codec-mp3 { --mp-codec-color: #e66533; }
+.mp-codec-aac { --mp-codec-color: #49e9a6; }
+.mp-codec-opus { --mp-codec-color: #7060eb; }
+.mp-codec-vorbis { --mp-codec-color: #d5971a; }
+.mp-codec-unknown { --mp-codec-color: #5b858b; }

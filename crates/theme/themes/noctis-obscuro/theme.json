@@ -1,0 +1,43 @@
+{
+  "name": "Noctis Obscuro",
+  "author": "Penguin Player",
+  "description": "The darkest of the Noctis themes by liviuschera: deep teal, almost black, with mint green, and pink for what is playing.",
+  "version": "1.0",
+  "scheme": "dark",
+  "dark": {
+    "accent": "#49e9a6",
+    "accent_fg": "#031417",
+    "window_bg": "#031417",
+    "window_fg": "#b2cacd",
+    "view_bg": "#031417",
+    "view_fg": "#b2cacd",
+    "sidebar_bg": "#021012",
+    "sidebar_fg": "#b2cacd",
+    "headerbar_bg": "#031417",
+    "headerbar_fg": "#b2cacd",
+    "card_bg": "#062e32",
+    "card_fg": "#b2cacd",
+    "popover_bg": "#083d44",
+    "popover_fg": "#b2cacd",
+    "dialog_bg": "#062e32",
+    "dialog_fg": "#b2cacd",
+    "player_bar_bg": "#020c0e",
+    "player_bar_fg": "#b2cacd",
+    "border": "rgba(178, 202, 205, 0.10)",
+    "hires_badge": "#e4b781",
+    "destructive": "#c4441a",
+    "success": "#0e7a4f",
+    "warning": "#e69533",
+    "playing": "#df769b"
+  },
+  "shape": {
+    "window_radius": 16,
+    "panel_radius": 14,
+    "cover_radius": 10,
+    "button_radius": 999,
+    "spacing": 12
+  },
+  "effects": {
+    "cover_shadow": 0.9
+  }
+}

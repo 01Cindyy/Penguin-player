@@ -20,21 +20,25 @@ The app ships with these themes:
 | **Midnight** | `midnight` | A deeper dark mode: near-black surfaces for OLED screens and late nights, with your system accent colour. Dark only. |
 | **Soft Rice** | `rice` | Muted lavender on deep charcoal (or soft lilac in light mode), teal for what is playing, and a floating player bar. |
 | **Frost** | `frost` | Calm blue-grey with frosted blue accents, gentle contrast, light and dark. |
+| **Evergreen** | `evergreen` | A misty pine forest: deep green shadows and mist-grey text, pine green, with larch gold for what is playing. Dark only. |
 | **Ayu** | `ayu` | Light in light mode, Dark in dark. Gold, with blue for what is playing. |
+| **Bamboo** | `bamboo` | Light in light mode, Multiplex in dark. Leaf green, with purple for what is playing. |
 | **Catppuccin** | `catppuccin` | Latte in light mode, Mocha in dark. Mauve, with green for what is playing. |
 | **Dracula** | `dracula` | The classic Dracula palette: purple, with pink for what is playing. Dark only. |
 | **Everforest** | `everforest` | Soft forest greens, with purple for what is playing, light and dark. |
 | **Gruvbox** | `gruvbox` | Retro, warm and earthy: orange, with aqua for what is playing, light and dark. |
 | **Kanagawa** | `kanagawa` | Lotus in light mode, Wave in dark. Crystal blue, with sakura pink for what is playing. |
 | **Monokai** | `monokai` | Lime and pink on warm charcoal: lime for actions, pink for what is playing. Dark only. |
+| **Noctis Obscuro** | `noctis-obscuro` | Deep teal, almost black. Mint green, with pink for what is playing. Dark only. |
 | **Nord** | `nord` | Snow Storm in light mode, Polar Night in dark. Frost blue, with aurora green for what is playing. |
 | **One Dark** | `one-dark` | One Light in light mode, One Dark in dark. Blue, with magenta for what is playing. |
 | **Rosé Pine** | `rose-pine` | Dawn in light mode, Main in dark. Iris, with rose for what is playing. |
 | **Solarized** | `solarized` | Solarized light and dark. Blue, with magenta for what is playing. |
+| **Terafox** | `terafox` | Nightfox's teal-green style. Sage green, with orange for what is playing. Dark only. |
 | **Tokyo Night** | `tokyo-night` | Day in light mode, Night in dark. Blue, with purple for what is playing. |
 
-The twelve palette themes also draw the Formats page in their own colours (see
-[Format colours](#format-colours)), each in the theme's `style.css`.
+The fifteen palette themes and Evergreen also draw the Formats page in their own
+colours (see [Format colours](#format-colours)), each in the theme's `style.css`.
 
 The palettes follow each project's published colours, adjusted where needed so every
 text and badge meets WCAG AA contrast.

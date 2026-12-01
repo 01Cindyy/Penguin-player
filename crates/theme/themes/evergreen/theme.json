@@ -1,0 +1,43 @@
+{
+  "name": "Evergreen",
+  "author": "Penguin Player",
+  "description": "A misty pine forest: deep evergreen shadows and mist-grey text, with the gold of autumn larches for what is playing.",
+  "version": "1.0",
+  "scheme": "dark",
+  "dark": {
+    "accent": "#80b397",
+    "accent_fg": "#0b0d0a",
+    "window_bg": "#10130f",
+    "window_fg": "#c9d2d8",
+    "view_bg": "#10130f",
+    "view_fg": "#c9d2d8",
+    "sidebar_bg": "#0b0d0a",
+    "sidebar_fg": "#c9d2d8",
+    "headerbar_bg": "#10130f",
+    "headerbar_fg": "#c9d2d8",
+    "card_bg": "#181d17",
+    "card_fg": "#c9d2d8",
+    "popover_bg": "#1f261f",
+    "popover_fg": "#c9d2d8",
+    "dialog_bg": "#181d17",
+    "dialog_fg": "#c9d2d8",
+    "player_bar_bg": "#0b0d0a",
+    "player_bar_fg": "#c9d2d8",
+    "border": "rgba(201, 210, 216, 0.10)",
+    "hires_badge": "#d39369",
+    "destructive": "#a84a38",
+    "success": "#3d7650",
+    "warning": "#d4b06a",
+    "playing": "#d4b06a"
+  },
+  "shape": {
+    "window_radius": 16,
+    "panel_radius": 14,
+    "cover_radius": 10,
+    "button_radius": 999,
+    "spacing": 12
+  },
+  "effects": {
+    "cover_shadow": 0.9
+  }
+}

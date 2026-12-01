@@ -1,0 +1,43 @@
+{
+  "name": "Terafox",
+  "author": "Penguin Player",
+  "description": "The teal-green style of Nightfox, by EdenEast: sage green, with orange for what is playing.",
+  "version": "1.0",
+  "scheme": "dark",
+  "dark": {
+    "accent": "#7aa4a1",
+    "accent_fg": "#0f1c1e",
+    "window_bg": "#152528",
+    "window_fg": "#e6eaea",
+    "view_bg": "#152528",
+    "view_fg": "#e6eaea",
+    "sidebar_bg": "#0f1c1e",
+    "sidebar_fg": "#e6eaea",
+    "headerbar_bg": "#152528",
+    "headerbar_fg": "#e6eaea",
+    "card_bg": "#1d3337",
+    "card_fg": "#e6eaea",
+    "popover_bg": "#293e40",
+    "popover_fg": "#e6eaea",
+    "dialog_bg": "#1d3337",
+    "dialog_fg": "#e6eaea",
+    "player_bar_bg": "#0f1c1e",
+    "player_bar_fg": "#e6eaea",
+    "border": "rgba(230, 234, 234, 0.10)",
+    "hires_badge": "#a1cdd8",
+    "destructive": "#c54e45",
+    "success": "#4d7a77",
+    "warning": "#fda47f",
+    "playing": "#ff8349"
+  },
+  "shape": {
+    "window_radius": 16,
+    "panel_radius": 14,
+    "cover_radius": 10,
+    "button_radius": 999,
+    "spacing": 12
+  },
+  "effects": {
+    "cover_shadow": 0.7
+  }
+}

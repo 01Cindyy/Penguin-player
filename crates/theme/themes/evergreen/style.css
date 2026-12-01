@@ -1,0 +1,13 @@
+/* Evergreen: every format on the Formats page in a colour of the misty forest it comes
+ * from (pine, mist, rock, moss, larch gold, rust), lifted to show against its shadows. */
+
+:root { --mp-codec-tile-fg-color: #0b0d0a; }
+.mp-codec-flac { --mp-codec-color: #9fb8c4; }
+.mp-codec-alac { --mp-codec-color: #b79ab0; }
+.mp-codec-wav { --mp-codec-color: #d4b06a; }
+.mp-codec-aiff { --mp-codec-color: #7fb0ae; }
+.mp-codec-mp3 { --mp-codec-color: #d39369; }
+.mp-codec-aac { --mp-codec-color: #80b397; }
+.mp-codec-opus { --mp-codec-color: #a9b872; }
+.mp-codec-vorbis { --mp-codec-color: #d9806c; }
+.mp-codec-unknown { --mp-codec-color: #8a989d; }

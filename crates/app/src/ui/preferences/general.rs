@@ -119,7 +119,7 @@ fn music_folder_row(ctx: &Rc<AppContext>) -> adw::ActionRow {
 }
 
 /// What "Rescan Library" does, shown under it while no scan runs.
-const RESCAN_DESCRIPTION: &str = "Look for new, changed and removed files";
+const RESCAN_DESCRIPTION: &str = "Look for new changes and removed files";
 
 /// Library totals, and rescanning with its progress.
 fn library_group(ctx: &Rc<AppContext>) -> adw::PreferencesGroup {
