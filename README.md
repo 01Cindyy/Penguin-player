@@ -14,7 +14,7 @@ A native music player written in Rust, for playing music files offline. It's for
 
 </div>
 
-![Now Playing with timed lyrics, in the Midnight theme](docs/screenshots/nowplaying.png)
+![Now Playing with timed lyrics, in the Penguin theme](docs/screenshots/nowplaying.png)
 
 ## Features
 
@@ -44,13 +44,11 @@ A native music player written in Rust, for playing music files offline. It's for
 
 | | |
 |---|---|
-| ![Songs in light mode](docs/screenshots/songs-light.png)<br>Songs · Adwaita, light | ![Songs in the Midnight theme](docs/screenshots/songs.png)<br>Songs · Midnight |
-| ![Albums in the Catppuccin theme](docs/screenshots/albums.png)<br>Albums · Catppuccin | ![Artists and the queue in the Gruvbox theme](docs/screenshots/artists.png)<br>Artists and the queue · Gruvbox |
-| ![A playlist in the Pywal theme](docs/screenshots/playlist.png)<br>A playlist · Pywal | ![Formats in the Tokyo Night theme](docs/screenshots/formats.png)<br>Formats · Tokyo Night |
-
-| | | |
-|---|---|---|
-| ![Settings in the Solarized theme](docs/screenshots/settings.png)<br>Settings · Solarized | ![Choosing a theme, in Adwaita dark](docs/screenshots/settings-themes.png)<br>Themes · Adwaita, dark | ![Plugin settings in the Soft Rice theme](docs/screenshots/settings-plugins.png)<br>Plugins · Soft Rice |
+| ![Songs in the Penguin theme, light](docs/screenshots/songs-light.png)<br>Songs · Penguin, light | ![Songs in the Evergreen theme](docs/screenshots/songs.png)<br>Songs · Evergreen |
+| ![Albums in the Catppuccin theme](docs/screenshots/albums.png)<br>Albums · Catppuccin | ![Artists and the queue in the Terafox theme](docs/screenshots/artists.png)<br>Artists and the queue · Terafox |
+| ![A playlist in the Pywal theme](docs/screenshots/playlist.png)<br>A playlist · Pywal | ![Favourites in the Pywal theme](docs/screenshots/favourites.png)<br>Favourites · Pywal |
+| ![Formats in the Noctis Obscuro theme](docs/screenshots/formats.png)<br>Formats · Noctis Obscuro | ![Settings in the Bamboo theme, light](docs/screenshots/settings.png)<br>Settings · Bamboo, light |
+| ![Choosing a theme, in Adwaita dark](docs/screenshots/settings-themes.png)<br>Themes · Adwaita, dark | ![Online features in the Soft Rice theme](docs/screenshots/settings-online.png)<br>Online features · Soft Rice |
 
 ## Installing
 
