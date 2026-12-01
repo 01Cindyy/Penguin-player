@@ -42,7 +42,7 @@ const STATUS: [(DiscordStatusText, &str); 3] = [
 pub(super) fn group(ctx: &Rc<AppContext>) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("Online")
-        .description("Opt in online features for penguin player.")
+        .description("Opt in online features for Penguin Player.")
         .build();
     let weak = Rc::downgrade(ctx);
     let (lyrics, _) = feature_row(

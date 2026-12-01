@@ -51,7 +51,7 @@ option the GNU Lesser General Public License version 3
 
 
 OVERVIEW
-    MIT License: 233 crates
+    MIT License: 236 crates
     ISC License: 21 crates
     BSD 3-Clause "New" or "Revised" License: 17 crates
     Mozilla Public License 2.0: 17 crates
@@ -1014,7 +1014,7 @@ limitations under the License.
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (C) 2013 Xiph.Org Foundation and contributors
@@ -1069,7 +1069,7 @@ static OPUS_INLINE opus_int32 silk_MLA_armv4(opus_int32 a, opus_int32 b,
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (C) 2015 Vidyo
@@ -1116,7 +1116,7 @@ POSSIBILITY OF SUCH DAMAGE.
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1185,7 +1185,7 @@ static OPUS_INLINE opus_int32 silk_SMLATT_armv5e(opus_int32 a, opus_int32 b,
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1240,7 +1240,7 @@ opus_int32 silk_inner_prod_aligned_scale(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1296,7 +1296,7 @@ void silk_autocorr(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1349,7 +1349,7 @@ opus_int32 silk_lin2log(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1406,7 +1406,7 @@ void silk_bwexpander_FLP(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1470,7 +1470,7 @@ void silk_scale_vector_FLP(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1525,7 +1525,7 @@ void silk_regularize_correlations_FIX(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1581,7 +1581,7 @@ void silk_regularize_correlations_FLP(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1642,7 +1642,7 @@ void silk_autocorrelation_FLP(
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1691,7 +1691,7 @@ float silk_burg_analysis(              /* O    returns residual energy          
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1751,7 +1751,7 @@ typedef struct _silk_resampler_state_struct{
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 /***********************************************************************
 Copyright (c) 2006-2011, Skype Limited. All rights reserved.
@@ -1856,8 +1856,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
-    opusic-sys 0.7.7  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
+    opusic-sys 0.7.9  https://github.com/DoumanAsh/opusic-sys
 
 Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic,
                     Jean-Marc Valin, Timothy B. Terriberry,
@@ -2699,7 +2699,7 @@ DBUS_END_DECLS
 MIT License
 
 Used by:
-    mlua 0.12.2  https://github.com/mlua-rs/mlua
+    mlua 0.12.3  https://github.com/mlua-rs/mlua
 
 Both mlua and rlua are distributed under the MIT license, which is reproduced
 below:
@@ -2799,10 +2799,10 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-    cc 1.11.2  https://github.com/rust-lang/cc-rs
+    cc 1.12.0  https://github.com/rust-lang/cc-rs
     cfg-if 1.0.5  https://github.com/rust-lang/cfg-if
     cmake 0.1.58  https://github.com/rust-lang/cmake-rs
-    find-msvc-tools 0.1.15  https://github.com/rust-lang/cc-rs
+    find-msvc-tools 0.1.16  https://github.com/rust-lang/cc-rs
     pkg-config 0.3.34  https://github.com/rust-lang/pkg-config-rs
     scoped-tls 1.0.1  https://github.com/alexcrichton/scoped-tls
 
@@ -2934,10 +2934,10 @@ Used by:
     num-complex 0.4.6  https://github.com/rust-num/num-complex
     num-integer 0.1.47  https://github.com/rust-num/num-integer
     num-traits 0.2.19  https://github.com/rust-num/num-traits
-    regex-automata 0.4.18  https://github.com/rust-lang/regex
+    regex-automata 0.4.19  https://github.com/rust-lang/regex
     regex-lite 0.1.9  https://github.com/rust-lang/regex
-    regex-syntax 0.8.11  https://github.com/rust-lang/regex
-    regex 1.13.1  https://github.com/rust-lang/regex
+    regex-syntax 0.8.12  https://github.com/rust-lang/regex
+    regex 1.13.2  https://github.com/rust-lang/regex
 
 Copyright (c) 2014 The Rust Project Developers
 
@@ -3367,7 +3367,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-    hashbrown 0.17.1  https://github.com/rust-lang/hashbrown
+    hashbrown 0.17.2  https://github.com/rust-lang/hashbrown
 
 Copyright (c) 2016 Amanieu d'Antras
 
@@ -3770,7 +3770,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-    http 1.5.0  https://github.com/hyperium/http
+    http 1.6.0  https://github.com/hyperium/http
 
 Copyright (c) 2017 http-rs authors
 
@@ -3803,7 +3803,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-    bytes 1.12.1  https://github.com/tokio-rs/bytes
+    bytes 1.12.2  https://github.com/tokio-rs/bytes
 
 Copyright (c) 2018 Carl Lerche
 
@@ -3869,7 +3869,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-    smallvec 1.16.5  https://github.com/servo/rust-smallvec
+    smallvec 1.16.6  https://github.com/smallvec/smallvec
 
 Copyright (c) 2018 The Servo Project Developers
 
@@ -3990,7 +3990,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-    zeroize 1.9.1  https://github.com/RustCrypto/utils
+    zeroize 1.9.2  https://github.com/RustCrypto/utils
 
 Copyright (c) 2018-2026 The RustCrypto Project Developers
 
@@ -4336,7 +4336,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-    zcheapstr 1.2.0  https://github.com/z-galaxy/zcheapstr/
+    zcheapstr 1.4.0  https://github.com/z-galaxy/zcheapstr/
 
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
 
@@ -4375,15 +4375,15 @@ Used by:
     anstyle-wincon 3.0.11  https://github.com/rust-cli/anstyle.git
     anstyle 1.0.14  https://github.com/rust-cli/anstyle.git
     colorchoice 1.0.5  https://github.com/rust-cli/anstyle.git
-    env_filter 2.0.0  https://github.com/rust-cli/env_logger
-    env_logger 0.11.11  https://github.com/rust-cli/env_logger
+    env_filter 2.1.0  https://github.com/rust-cli/env_logger
+    env_logger 0.11.12  https://github.com/rust-cli/env_logger
     is_terminal_polyfill 1.70.2  https://github.com/polyfill-rs/is_terminal_polyfill
     once_cell_polyfill 1.70.2  https://github.com/polyfill-rs/once_cell_polyfill
     serde_spanned 1.1.3  https://github.com/toml-rs/toml
-    toml 1.2.1+spec-1.1.0  https://github.com/toml-rs/toml
+    toml 1.2.3+spec-1.1.0  https://github.com/toml-rs/toml
     toml_datetime 1.1.3+spec-1.1.0  https://github.com/toml-rs/toml
-    toml_edit 0.25.19+spec-1.1.0  https://github.com/toml-rs/toml
-    toml_parser 1.1.5+spec-1.1.0  https://github.com/toml-rs/toml
+    toml_edit 0.25.21+spec-1.1.0  https://github.com/toml-rs/toml
+    toml_parser 1.1.7+spec-1.1.0  https://github.com/toml-rs/toml
 
 Copyright (c) Individual contributors
 
@@ -4485,8 +4485,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 MIT License
 
 Used by:
-    zerocopy-derive 0.8.63  https://github.com/google/zerocopy
-    zerocopy 0.8.63  https://github.com/google/zerocopy
+    zerocopy-derive 0.8.66  https://github.com/google/zerocopy
+    zerocopy 0.8.66  https://github.com/google/zerocopy
 
 Copyright 2023 The Fuchsia Authors
 
@@ -4619,7 +4619,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-    crc32fast 1.5.5  https://github.com/srijs/rust-crc32fast
+    crc32fast 1.5.6  https://github.com/srijs/rust-crc32fast
 
 MIT License
 
@@ -4810,6 +4810,35 @@ SOFTWARE.
 MIT License
 
 Used by:
+    maybe-dangling 0.1.2  https://github.com/danielhenrymantilla/maybe-dangling.rs
+
+MIT License
+
+Copyright (c) 2023 Daniel Henry-Mantilla <daniel.henry.mantilla@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+================================================================================
+MIT License
+
+Used by:
     visibility 0.1.1  https://github.com/danielhenrymantilla/visibility.rs
 
 MIT License
@@ -4842,18 +4871,20 @@ Used by:
     dasp_sample 0.11.0  https://github.com/rustaudio/sample.git
     lofty 0.25.5  https://github.com/Serial-ATA/lofty-rs
     lofty_attr 0.13.0  https://github.com/Serial-ATA/lofty-rs
-    lua-src 551.0.2  https://github.com/mlua-rs/lua-src-rs
-    mlua-sys 0.13.0  https://github.com/mlua-rs/mlua
+    lua-src 551.1.1  https://github.com/mlua-rs/lua-src-rs
+    mlua-sys 0.14.0  https://github.com/mlua-rs/mlua
     ogg_pager 0.8.0  https://github.com/Serial-ATA/lofty-rs
     windows-collections 0.3.2  https://github.com/microsoft/windows-rs
     windows-core 0.62.2  https://github.com/microsoft/windows-rs
     windows-future 0.3.2  https://github.com/microsoft/windows-rs
     windows-implement 0.60.2  https://github.com/microsoft/windows-rs
     windows-interface 0.59.3  https://github.com/microsoft/windows-rs
+    windows-link 0.101.0  https://github.com/microsoft/windows-rs
     windows-link 0.2.1  https://github.com/microsoft/windows-rs
     windows-numerics 0.3.1  https://github.com/microsoft/windows-rs
     windows-result 0.4.1  https://github.com/microsoft/windows-rs
     windows-strings 0.5.1  https://github.com/microsoft/windows-rs
+    windows-sys 0.101.0  https://github.com/microsoft/windows-rs
     windows-sys 0.61.2  https://github.com/microsoft/windows-rs
     windows-targets 0.42.2  https://github.com/microsoft/windows-rs
     windows-threading 0.2.1  https://github.com/microsoft/windows-rs
@@ -5067,7 +5098,7 @@ Used by:
     once_cell 1.21.4  https://github.com/matklad/once_cell
     parking 2.2.1  https://github.com/smol-rs/parking
     paste 1.0.15  https://github.com/dtolnay/paste
-    pin-project-lite 0.2.17  https://github.com/taiki-e/pin-project-lite
+    pin-project-lite 0.2.18  https://github.com/taiki-e/pin-project-lite
     proc-macro-crate 3.5.0  https://github.com/bkchr/proc-macro-crate
     proc-macro2 1.0.107  https://github.com/dtolnay/proc-macro2
     quote 1.0.47  https://github.com/dtolnay/quote
@@ -5213,11 +5244,11 @@ MIT License
 
 Used by:
     aho-corasick 1.1.5  https://github.com/BurntSushi/aho-corasick
-    byteorder 1.5.0  https://github.com/BurntSushi/byteorder
-    jiff-core 0.1.8  https://github.com/BurntSushi/jiff
-    jiff 0.2.46  https://github.com/BurntSushi/jiff
+    byteorder 1.5.1  https://github.com/BurntSushi/byteorder
+    jiff-core 1.0.2  https://github.com/BurntSushi/jiff
+    jiff 1.0.3  https://github.com/BurntSushi/jiff
     memchr 2.8.3  https://github.com/BurntSushi/memchr
-    walkdir 2.5.0  https://github.com/BurntSushi/walkdir
+    walkdir 2.5.1  https://github.com/BurntSushi/walkdir
 
 The MIT License (MIT)
 
@@ -5335,7 +5366,7 @@ THE SOFTWARE.
 MIT License
 
 Used by:
-    bstr 1.13.1  https://github.com/BurntSushi/bstr
+    bstr 1.14.0  https://github.com/BurntSushi/bstr
 
 The MIT License (MIT)
 

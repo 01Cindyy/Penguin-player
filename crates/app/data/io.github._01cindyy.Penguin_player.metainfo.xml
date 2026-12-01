@@ -49,6 +49,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.4.0" date="2026-12-01">
+      <description>
+        <p>Online Lyrics and Discord Status built in, ListenBrainz, and seven new themes.</p>
+        <ul>
+          <li>Online Lyrics and Discord Status are now part of the app instead of plugins, under Online in Preferences, and your settings for them carry over</li>
+          <li>ListenBrainz: keep track of the songs you listen to on your ListenBrainz profile, or on your own server that works like it</li>
+          <li>Seven new themes: Penguin, the app's own and the default for new installs, plus Ayu, Bamboo, Evergreen, Monokai, Noctis Obscuro and Terafox</li>
+          <li>The palette themes show what is playing in a second colour, and draw the Formats page in their own colours</li>
+          <li>The Pywal theme has more contrast, and a second colour for what is playing when your wallpaper has one</li>
+          <li>Slight corners, the new default for new installs, round each corner to suit what it rounds</li>
+          <li>A cleaner look across the app</li>
+          <li>Plugins now use version 3 of the plugin API, which no longer has mp.discord</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-11-16">
       <description>
         <p>Favourites, a queue that waits for you, and less memory.</p>
